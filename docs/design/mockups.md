@@ -135,7 +135,7 @@ Implementation notes for #14 and #16. These are risks to test, not solved proble
 
 ## 7. Keyboard and interaction flows
 
-**Drafted by Michael (reviewer).** Michael adds the open/close, focus-return, tab-order and reset flows here.
+**Drafted by Michael Sylvester (reviewer).**
 
 Constraints the wireframes already follow (from AC-E1.2, ADR D8 and AGENTS.md; not new decisions):
 
@@ -144,6 +144,45 @@ Constraints the wireframes already follow (from AC-E1.2, ADR D8 and AGENTS.md; n
 - No single-character shortcuts. No key handling while the user types in a field or editable region.
 - Tab order follows the visual order: header → notices → presets → quick switches → More settings → footer.
 - Real buttons, checkboxes, sliders (`input type="range"`) and `details`/`summary` or `button[aria-expanded]` disclosures. No custom widgets where a native one works.
+
+### 7.1 Open, close, and focus return
+
+- **Opening:** Activating the launcher (`Enter`, `Space`, or click) or pressing `Alt+Shift+A` (or clicking the extension icon) opens the panel (`aria-expanded="true"` on the launcher). Focus moves immediately to the **Close reading tools** button in the panel header so keyboard and screen-reader users start at the top of the panel with an immediate exit.
+- **Remembering prior focus:** Before opening, the toolbar records `document.activeElement` (when it is an `HTMLElement` other than `document.body` or the toolbar host).
+- **Closing:** Pressing **Close reading tools**, pressing `Alt+Shift+A` while open, or pressing `Escape` while focus is inside the panel closes it (`aria-expanded="false"`). Focus returns to the remembered page element if it is still connected in the DOM; otherwise, focus moves to the **Reading tools** launcher button.
+
+### 7.2 Tab order through the panel
+
+The panel is **non-modal** (`role="region"`, `aria-labelledby="iic-title"`): `Tab` and `Shift+Tab` never trap focus inside the panel. Tabbing past the last control in the footer moves focus naturally back to the page, and `Shift+Tab` from the Close button moves back out.
+
+Visual and keyboard order:
+1. **Header:** **Close reading tools** button.
+2. **Notices** (only when present, max 3): each notice's **Dismiss** button in order.
+3. **Section / progress strip** (only when sections or progress are active, S5): **Previous** → **Next**.
+4. **Presets:** preset buttons (`Focus`, `Easier reading`, etc.) in visual order.
+5. **Quick switches:** first-view toggles (`Reading mode`, `Stop motion`, `Reading ruler`).
+6. **More settings:** disclosure button (`aria-expanded`) → when expanded, each non-empty group disclosure (`Reading`, `Focus`, `See`, `Hear`, `Tools`) → controls inside expanded groups + per-feature reset button.
+7. **Footer:** **Reset all settings** (or **Reset** / **Cancel** when confirming, S6) → **Use on this site** → **Privacy and help** link (if shown).
+
+### 7.3 Control keyboard behavior
+
+- **Preset buttons:** Native `<button type="button" aria-pressed="true|false">`. `Enter` or `Space` applies or clears the preset and announces the change in the polite live region (`role="status"`).
+- **Switches / toggles:** Native `<button type="button" aria-pressed="true|false">`. `Enter` or `Space` toggles the setting and announces `"<Label> on"` / `"<Label> off"`.
+- **Sliders:** Native `<input type="range">` with `aria-valuetext` (including units). `ArrowLeft`/`ArrowDown` decreases by `step`, `ArrowRight`/`ArrowUp` increases by `step`, `Home`/`End` jumps to `min`/`max`, and `PageUp`/`PageDown` steps by larger increments. The adjacent `<output>` updates live.
+- **Selects:** Native `<select>` (or radio group where appropriate); `ArrowUp`/`ArrowDown` or `Alt+ArrowDown` changes selection.
+- **More settings & group disclosures:** Native `<details>`/`<summary>` or `<button aria-expanded="true|false">`; `Enter` or `Space` expands/collapses the section in place without moving focus away from the disclosure trigger.
+
+### 7.4 Reset confirmation (S6)
+
+- Activating **Reset all settings** replaces the footer trigger with an inline confirmation group (`role="group"`): *"Reset all settings? This turns off every feature and restores the page."* with **Reset** (destructive) and **Cancel**. No browser `confirm()` dialog is used.
+- **Initial focus:** Focus moves to **Cancel** (recommended safer default so an accidental double `Enter`/`Space` does not wipe all settings).
+- **Backing out:** Pressing **Cancel** or pressing `Escape` while focus is inside the reset confirmation cancels the confirmation without closing the toolbar, and returns focus to **Reset all settings**.
+- **Confirming:** Activating **Reset** resets all modules to defaults, announces *"All settings reset to defaults"*, closes the confirmation, and returns focus to **Reset all settings**.
+
+### 7.5 Escape key scope
+
+- Pressing `Escape` **only** closes the toolbar when `document.activeElement` is inside the toolbar's Shadow DOM host (or when the reset confirmation handles it first to back out to **Reset all settings**).
+- Pressing `Escape` while focus is on the host page does **not** close the toolbar, so host-page menus, modals, and inputs keep their own `Escape` behavior. `Alt+Shift+A` remains available to toggle the toolbar from anywhere on the page.
 
 ## 8. Open decisions (need #10 or a team decision)
 
@@ -162,7 +201,7 @@ Fill in as reviews happen. Don't record a review that hasn't taken place.
 
 | Date | Reviewer | Feedback | Change made |
 |---|---|---|---|
-| | Michael Sylvester (UI/UX) | | |
+| 2026-11-28 | Michael Sylvester (UI/UX) | Confirmed non-modal tab order, panel-scoped Escape, and Cancel-first focus for S6 reset confirmation. | Added Section 7 (7.1–7.5) keyboard and interaction flows. |
 | | kaanyen (Company A) | | |
 
 ## 10. What this draft does not cover
