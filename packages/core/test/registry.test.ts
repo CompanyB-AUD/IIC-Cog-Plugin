@@ -280,6 +280,30 @@ describe('content root', () => {
     await registry.stopAll();
     expect(ctx?.detect.contentRoot()?.id).toBe('page');
   });
+
+  it('finishes when apply itself asks to keep the reader in place', async () => {
+    let ctx: ModuleContext | undefined;
+    let applied = 0;
+    const mod = defineModule({
+      id: 'b.reading',
+      owner: 'B',
+      apiVersion: 1,
+      title: 'Reading',
+      group: 'reading',
+      settings: [{ key: 'enabled', type: 'boolean', default: false }],
+      controls: [],
+      init(c) { ctx = c; },
+      async apply() { await ctx!.position.preserve(() => { applied++; }); },
+      teardown() {},
+    });
+    const { registry } = await setup([mod]);
+    const outcome = await Promise.race([
+      registry.start().then(() => 'finished'),
+      new Promise((resolve) => setTimeout(() => resolve('still waiting after 1 s'), 1000)),
+    ]);
+    expect(outcome).toBe('finished');
+    expect(applied).toBe(1);
+  });
 });
 
 describe('StyleService token ownership', () => {

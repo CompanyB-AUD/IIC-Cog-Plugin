@@ -79,7 +79,12 @@ export interface ModuleContext {
     /** PROPOSED CHANGE: lets a module switch a rule set off without a full teardown. */
     removeRules(id: string): void;
   };
-  /** Keeps the reader's place across layout changes (FR12, #19). */
+  /**
+   * Keeps the reader's place across layout changes (FR12, #19).
+   * Number paragraphs with `blocksIn` from `@iic/core`, called on the original reading
+   * (`mainContent()`), not on the whole document. A course menu outside that reading is not counted.
+   * Stamp `data-iic-anchor` with that number on a reading copy only. Never stamp the live page.
+   */
   position: { preserve<T>(change: () => T | Promise<T>): Promise<T> };
   announce(message: string, priority?: 'polite' | 'assertive'): void;
   detect: {

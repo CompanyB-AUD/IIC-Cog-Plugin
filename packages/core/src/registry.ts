@@ -39,6 +39,8 @@ export class ModuleRegistry {
   private viewRoot: Element | null = null;
   /** One layout change scrolls at a time, so a second save cannot scroll again. */
   private placeQueue: Promise<void> = Promise.resolve();
+  /** Greater than zero while a preserve is already running. A nested call must not wait on that same preserve. */
+  private placeDepth = 0;
 
   constructor(
     private readonly prefs: PrefsStore,
@@ -197,7 +199,17 @@ export class ModuleRegistry {
   }
 
   private keepPlace<T>(change: () => T | Promise<T>): Promise<T> {
-    const run = this.placeQueue.then(() => preservePlace(this.win, () => this.currentContentRoot(), change));
+    // apply() is already inside keepPlace. Reading mode calls preserve() from inside apply.
+    // Waiting on the same queue there would never finish, and every later change would wait too.
+    if (this.placeDepth > 0) return Promise.resolve().then(change);
+    const run = this.placeQueue.then(async () => {
+      this.placeDepth++;
+      try {
+        return await preservePlace(this.win, () => this.currentContentRoot(), change);
+      } finally {
+        this.placeDepth--;
+      }
+    });
     this.placeQueue = run.then(() => undefined, () => undefined);
     return run;
   }

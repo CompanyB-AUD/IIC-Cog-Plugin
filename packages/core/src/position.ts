@@ -5,8 +5,10 @@
  * Nothing is written onto the live page.
  */
 
-const BLOCKS = 'h1, h2, h3, h4, h5, h6, p, li, blockquote, pre, table, figure';
-const ANCHOR = 'data-iic-anchor';
+/** Elements that count as a paragraph for reading position. Menus outside the original reading are not included. */
+export const READING_BLOCKS = 'h1, h2, h3, h4, h5, h6, p, li, blockquote, pre, table, figure';
+/** Set on a reading copy only. The value is the block's index from `blocksIn` of the original reading, starting at 0. */
+export const READING_ANCHOR = 'data-iic-anchor';
 
 interface Place {
   index: number;
@@ -16,7 +18,7 @@ interface Place {
 }
 
 export function blocksIn(root: Element): Element[] {
-  return [...root.querySelectorAll<Element>(BLOCKS)].filter((el) => {
+  return [...root.querySelectorAll<Element>(READING_BLOCKS)].filter((el) => {
     const ui = el.closest('[id^="iic-"], [data-iic-reading-view]');
     return ui === null || ui === root;
   });
@@ -30,7 +32,7 @@ function placeOf(root: Element): Place | null {
     const rect = block.getBoundingClientRect();
     if (rect.height === 0) continue;
     if (rect.bottom <= 0) continue;
-    return { index: i, anchor: block.getAttribute(ANCHOR), element: block, top: rect.top };
+    return { index: i, anchor: block.getAttribute(READING_ANCHOR), element: block, top: rect.top };
   }
   return null;
 }
@@ -39,7 +41,7 @@ function targetFor(root: Element, place: Place): Element | null {
   if (place.element.isConnected && root.contains(place.element)) return place.element;
   const key = place.anchor ?? String(place.index);
   if (/^\d+$/.test(key)) {
-    const stamped = root.querySelector<Element>(`[${ANCHOR}="${key}"]`);
+    const stamped = root.querySelector<Element>(`[${READING_ANCHOR}="${key}"]`);
     if (stamped) return stamped;
   }
   const blocks = blocksIn(root);

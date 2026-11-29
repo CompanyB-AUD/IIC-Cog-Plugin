@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { SettingDescriptor } from '../src/contract';
 import { PREFS_KEY, PrefsStore, migrate } from '../src/prefs';
-import { FakeStorage } from './fakes';
+import { FakeStorage, SlowEventsStorage } from './fakes';
 
 const spacing: SettingDescriptor[] = [
   { key: 'enabled', type: 'boolean', default: false },
@@ -133,6 +133,39 @@ describe('PrefsStore', () => {
     await store.load();
     await store.setValue('b.spacing', 'enabled', true);
     expect(Object.keys(storage.data)).toEqual([PREFS_KEY]);
-    expect(Object.keys(storage.data[PREFS_KEY] as object).sort()).toEqual(['activePreset', 'disabledSites', 'enabledGlobally', 'modules', 'revision', 'schemaVersion']);
+    expect(Object.keys(storage.data[PREFS_KEY] as object).sort()).toEqual(['activePreset', 'disabledSites', 'enabledGlobally', 'modules', 'revision', 'schemaVersion', 'writer']);
+  });
+
+  it('both tabs agree with storage when their saves overlap', async () => {
+    const storage = new FakeStorage();
+    const tabA = new PrefsStore(storage, descriptors);
+    const tabB = new PrefsStore(storage, descriptors);
+    await tabA.load();
+    await tabB.load();
+    await Promise.all([tabA.setValue('b.spacing', 'enabled', true), tabB.setValue('b.spacing', 'enabled', false)]);
+    const inStorage = (storage.data[PREFS_KEY] as { modules: Record<string, { enabled: boolean }> }).modules['b.spacing']!.enabled;
+    expect({ tabA: tabA.getModule('b.spacing').enabled, tabB: tabB.getModule('b.spacing').enabled }).toEqual({ tabA: inStorage, tabB: inStorage });
+  });
+
+  it('both tabs end up with what storage kept when they save before hearing each other', async () => {
+    const storage = new SlowEventsStorage();
+    const tabA = new PrefsStore(storage, descriptors);
+    const tabB = new PrefsStore(storage, descriptors);
+    await tabA.load();
+    await tabB.load();
+    await tabA.setValue('b.spacing', 'enabled', true);
+    await tabB.setValue('b.spacing', 'enabled', false);
+    storage.flush();
+    const inStorage = (storage.data[PREFS_KEY] as { modules: Record<string, { enabled: boolean }> }).modules['b.spacing']!.enabled;
+    expect({ tabA: tabA.getModule('b.spacing').enabled, tabB: tabB.getModule('b.spacing').enabled }).toEqual({ tabA: inStorage, tabB: inStorage });
+  });
+
+  it('notices when storage is cleared', async () => {
+    const storage = new FakeStorage();
+    const tab = new PrefsStore(storage, descriptors);
+    await tab.load();
+    await tab.setValue('b.spacing', 'enabled', true);
+    storage.externalWrite(PREFS_KEY, undefined);
+    expect(tab.getModule('b.spacing').enabled).toBe(false);
   });
 });

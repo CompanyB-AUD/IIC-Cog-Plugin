@@ -22,7 +22,7 @@ ctx.bus.emit('view:changed', { root: view });
 ctx.bus.emit('view:changed', { root: null });
 ```
 
-`apply` already keeps the reader on the same paragraph. You do not add your own scroll for that. On the clean copy only, stamp each block with `data-iic-anchor`. The value is that block's number in the original reading, starting at 0. Count only `h1`, `h2`, `h3`, `h4`, `h5`, `h6`, `p`, `li`, `blockquote`, `pre`, `table`, and `figure`. Do not write that attribute on the live page. Put `data-iic-reading-view` on the copy itself.
+`apply` already keeps the reader on the same paragraph. You do not add your own scroll for that. Number the blocks with `blocksIn` from `@iic/core`, and pass it the original reading from `mainContent()`. Do not pass the whole page. A course menu outside that reading is not a block, and counting it would land the reader on the wrong paragraph. On the clean copy only, stamp each block with `data-iic-anchor`. The value is that block's place in the `blocksIn` list, starting at 0. The same function counts `h1`, `h2`, `h3`, `h4`, `h5`, `h6`, `p`, `li`, `blockquote`, `pre`, `table`, and `figure`. Do not write that attribute on the live page. Put `data-iic-reading-view` on the copy itself.
 
 Change the page only through `ctx.style`. `setToken(name, null)` removes a token. `addRules` and `removeRules` turn a style sheet on and off. Core deletes what you added when the feature stops.
 
@@ -102,4 +102,4 @@ pnpm test
 pnpm test:e2e
 ```
 
-You should see 32 passed, then 4 passed.
+You should see 37 passed, then 4 passed.

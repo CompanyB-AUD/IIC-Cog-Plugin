@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { preservePlace } from '../src/position';
+import { blocksIn, preservePlace } from '../src/position';
 
 const originalScrollBy = window.scrollBy;
 
@@ -19,6 +19,16 @@ function place(el: Element, top: number, height: number) {
       },
     }) as DOMRect;
 }
+
+describe('blocksIn', () => {
+  it('numbers the original reading and leaves a course menu out', () => {
+    document.body.innerHTML = '<nav><p id="menu">Hours</p></nav><main><p id="first">A</p><p id="second">B</p></main>';
+    const main = document.querySelector('main');
+    expect(main).not.toBeNull();
+    expect(blocksIn(main!).map((block) => block.id)).toEqual(['first', 'second']);
+    document.body.innerHTML = '';
+  });
+});
 
 describe('preservePlace', () => {
   const scrolled: number[] = [];

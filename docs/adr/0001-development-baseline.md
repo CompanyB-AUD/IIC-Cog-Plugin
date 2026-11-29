@@ -54,7 +54,7 @@ Constraints from the brief and the Sprint 1 requirements:
 | D3 | Language, build and UI | TypeScript strict, Vite + CRXJS, Preact, pnpm workspace, Node 24 | Proposed |
 | D4 | Module contract | `apiVersion: 1` lifecycle with core-handled errors; **descriptors are plain data; add a content-root event** | Proposed, **changed by core review** |
 | D5 | Preference schema and write path | Versioned, namespaced, validated; **choose a single write path (see options)** | Proposed, **changed by core review** |
-| D6 | Style ownership and mechanism | Token ownership as proposed; **`!important` declarations inside `@layer iic`**; Company B owns the readable font | Proposed, **changed by core review** |
+| D6 | Style ownership and mechanism | Token ownership as proposed; **`!important` declarations inside `@layer iic`**; Company B proposes owning the readable font | Proposed, **changed by core review** |
 | D7 | Toolbar layout and host | Group by purpose; **in-page Shadow DOM**, side panel to be tried by UI/UX | Proposed |
 | D8 | Keyboard command | `Alt+Shift+A` via `chrome.commands`, rebindable | Proposed |
 | D9 | Demo environment | Static demo LMS in this repository; GitHub Pages if agreed | Proposed |
