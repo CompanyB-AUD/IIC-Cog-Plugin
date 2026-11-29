@@ -51,6 +51,11 @@ export interface BusEvents {
   'prefs:changed': { moduleId: string; settings: ModuleSettings };
   'page:ready': { url: string };
   'module:error': { moduleId: string; phase: LifecyclePhase; message: string };
+  /**
+   * A module replaced the readable text, or put the original page back.
+   * `root` is the new text element, already on the page. `null` means use the page's own text.
+   */
+  'view:changed': { root: Element | null };
 }
 
 export type LifecyclePhase = 'init' | 'apply' | 'teardown' | 'action';
@@ -74,11 +79,19 @@ export interface ModuleContext {
     /** PROPOSED CHANGE: lets a module switch a rule set off without a full teardown. */
     removeRules(id: string): void;
   };
-  /** Keeps the reader's place across layout changes (FR12, #19). */
+  /**
+   * Keeps the reader's place across layout changes (FR12, #19).
+   * Number paragraphs with `blocksIn` from `@iic/core`, called on the original reading
+   * (`mainContent()`), not on the whole document. A course menu outside that reading is not counted.
+   * Stamp `data-iic-anchor` with that number on a reading copy only. Never stamp the live page.
+   */
   position: { preserve<T>(change: () => T | Promise<T>): Promise<T> };
   announce(message: string, priority?: 'polite' | 'assertive'): void;
   detect: {
+    /** The page's own main text, ignoring a reading view a module may have opened. */
     mainContent(): Element | null;
+    /** The text features should change. A reading view replaces this until it closes. */
+    contentRoot(): Element | null;
     headings(): HTMLHeadingElement[];
     media(): HTMLMediaElement[];
     images(): HTMLImageElement[];

@@ -5,8 +5,9 @@ import type { ModuleSettings, SettingDescriptor, SettingValue } from './contract
  *
  * Storage layout follows the documented proposal: one `iic.prefs` object in
  * chrome.storage.local. The write path is still open (ADR 0001, D5). Writes are
- * serialised within one tab; two tabs saving at the same moment can still lose
- * one change until D5 is decided.
+ * serialised within one tab. Two tabs can still save at the same moment and one
+ * change is lost, but both tabs then show the value storage kept. A tab ignores
+ * only its own older save, so that save cannot undo a newer one.
  */
 
 export const PREFS_KEY = 'iic.prefs';
@@ -14,6 +15,10 @@ export const SCHEMA_VERSION = 1;
 
 export interface PrefsDocument {
   schemaVersion: typeof SCHEMA_VERSION;
+  /** Increases on every save from this tab. Identifies a save, not a person. */
+  revision: number;
+  /** Which open copy of the plugin wrote this save. A random id, not a person. */
+  writer: string;
   enabledGlobally: boolean;
   disabledSites: string[];
   activePreset: string | null;
@@ -72,7 +77,7 @@ export function validateModule(descriptors: SettingDescriptor[], raw: unknown): 
 export function defaultDocument(descriptors: DescriptorMap): PrefsDocument {
   const modules: Record<string, ModuleSettings> = {};
   for (const [id, ds] of Object.entries(descriptors)) modules[id] = defaultsFor(ds);
-  return { schemaVersion: SCHEMA_VERSION, enabledGlobally: true, disabledSites: [], activePreset: null, modules };
+  return { schemaVersion: SCHEMA_VERSION, revision: 0, writer: '', enabledGlobally: true, disabledSites: [], activePreset: null, modules };
 }
 
 /**
@@ -84,6 +89,8 @@ export function migrate(raw: unknown, descriptors: DescriptorMap): PrefsDocument
   const doc = defaultDocument(descriptors);
   if (!isRecord(raw) || raw.schemaVersion !== SCHEMA_VERSION) return doc;
 
+  if (typeof raw.revision === 'number' && Number.isInteger(raw.revision) && raw.revision > 0) doc.revision = raw.revision;
+  if (typeof raw.writer === 'string' && /^[0-9a-f-]{8,64}$/i.test(raw.writer)) doc.writer = raw.writer;
   if (typeof raw.enabledGlobally === 'boolean') doc.enabledGlobally = raw.enabledGlobally;
   if (Array.isArray(raw.disabledSites)) {
     doc.disabledSites = raw.disabledSites
@@ -103,6 +110,10 @@ export class PrefsStore {
   private queue: Promise<void> = Promise.resolve();
   private listeners = new Set<PrefsListener>();
   private unsubscribeStorage: (() => void) | null = null;
+  /** Identifies this tab's saves. It is not stored until this tab writes. */
+  private readonly writer = globalThis.crypto.randomUUID();
+  /** Highest revision this tab has written. Older copies of our own saves are ignored. */
+  private wroteRevision = 0;
 
   constructor(
     private readonly area: StorageAreaLike,
@@ -115,7 +126,9 @@ export class PrefsStore {
     const stored = await this.area.get(PREFS_KEY);
     this.doc = migrate(stored[PREFS_KEY], this.descriptors);
     this.unsubscribeStorage ??= this.area.onChanged((value) => {
-      this.doc = migrate(value, this.descriptors);
+      const incoming = migrate(value, this.descriptors);
+      if (incoming.writer === this.writer && incoming.revision < this.wroteRevision) return;
+      this.doc = incoming;
       this.emit();
     });
     return this.snapshot();
@@ -169,6 +182,9 @@ export class PrefsStore {
     const run = async () => {
       const next = this.snapshot();
       mutate(next);
+      next.revision = this.doc.revision + 1;
+      next.writer = this.writer;
+      this.wroteRevision = next.revision;
       this.doc = next;
       await this.area.set({ [PREFS_KEY]: next });
       this.emit();

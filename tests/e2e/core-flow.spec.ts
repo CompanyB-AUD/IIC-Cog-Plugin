@@ -16,10 +16,13 @@ let profile: string;
 
 test.beforeAll(() => {
   if (!existsSync(join(EXTENSION, 'manifest.json'))) throw new Error('Run `pnpm build` first: dist/manifest.json is missing.');
+});
+
+test.beforeEach(() => {
   profile = mkdtempSync(join(tmpdir(), 'iic-e2e-'));
 });
 
-test.afterAll(() => rmSync(profile, { recursive: true, force: true }));
+test.afterEach(() => rmSync(profile, { recursive: true, force: true }));
 
 async function launch(): Promise<BrowserContext> {
   return chromium.launchPersistentContext(profile, {
@@ -108,6 +111,48 @@ test('install → open toolbar → change setting → save → restart → reset
   expect(await storedPrefs(context)).toMatchObject({ modules: { 'stub.line-spacing': { enabled: false, lineHeight: 1.8 } } });
   expect(errors).toEqual([]);
 
+  await context.close();
+});
+
+test('keeps the current paragraph when spacing changes and when it is reset', async () => {
+  const context = await launch();
+  const { page } = await openDemo(context);
+  await page.getByRole('button', { name: 'Reading tools' }).click();
+  const panel = page.getByRole('region', { name: 'Reading tools' });
+  const paragraph = page.locator('#p12');
+  await paragraph.evaluate((el) => {
+    window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY);
+  });
+  const top = () => paragraph.evaluate((el) => el.getBoundingClientRect().top);
+  const before = await top();
+  const press = (name: string) => panel.getByRole('button', { name }).evaluate((el: HTMLButtonElement) => el.click());
+
+  await press('Wider line spacing');
+  await expect.poll(() => lineHeight(page)).toBe('28.8px');
+  expect(Math.abs((await top()) - before)).toBeLessThan(3);
+
+  await press('Reset all settings');
+  await press('Yes, reset everything');
+  await expect.poll(() => lineHeight(page)).toBe(BASE_LINE_HEIGHT);
+  expect(Math.abs((await top()) - before)).toBeLessThan(3);
+  await context.close();
+});
+
+test('reset this feature turns spacing off and leaves a visible note', async () => {
+  const context = await launch();
+  const { page, errors } = await openDemo(context);
+  await page.getByRole('button', { name: 'Reading tools' }).click();
+  const panel = page.getByRole('region', { name: 'Reading tools' });
+  await expect(panel.getByRole('button', { name: 'Plain font' })).toHaveCount(0);
+  const toggle = panel.getByRole('button', { name: 'Wider line spacing' });
+  await toggle.click();
+  await expect.poll(() => lineHeight(page)).toBe('28.8px');
+  await panel.getByRole('button', { name: 'Reset this feature' }).click();
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+  await expect.poll(() => lineHeight(page)).toBe(BASE_LINE_HEIGHT);
+  await expect(panel.getByText('Line spacing (demo stub) reset to default')).toBeVisible();
+  expect(await storedPrefs(context)).toMatchObject({ modules: { 'stub.line-spacing': { enabled: false, lineHeight: 1.8 } } });
+  expect(errors).toEqual([]);
   await context.close();
 });
 
