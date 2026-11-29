@@ -7,6 +7,7 @@ import {
   type ModuleSettings,
   type StyleToken,
 } from './contract';
+import { preservePlace } from './position';
 import type { DescriptorMap, PrefsStore } from './prefs';
 import type { StyleService } from './styles';
 
@@ -34,6 +35,10 @@ export class ModuleRegistry {
   private status = new Map<string, ModuleStatus>();
   private tokensSet = new Map<string, Set<StyleToken>>();
   private busListeners = new Map<keyof BusEvents, Set<Listener>>();
+  /** Set by `view:changed`. Null means the page's own main text. */
+  private viewRoot: Element | null = null;
+  /** One layout change scrolls at a time, so a second save cannot scroll again. */
+  private placeQueue: Promise<void> = Promise.resolve();
 
   constructor(
     private readonly prefs: PrefsStore,
@@ -85,7 +90,7 @@ export class ModuleRegistry {
     const m = this.modules.get(id);
     if (!m || this.status.get(id) !== 'active') return;
     const settings = this.prefs.getModule(id);
-    await this.run(m, 'apply', () => m.apply(settings));
+    await this.run(m, 'apply', () => this.keepPlace(() => m.apply(settings)));
     this.emit('prefs:changed', { moduleId: id, settings });
   }
 
@@ -105,6 +110,7 @@ export class ModuleRegistry {
       this.status.set(m.id, 'stopped');
     }
     this.busListeners.clear();
+    this.viewRoot = null;
   }
 
   private async run(m: IicModule, phase: LifecyclePhase, fn: () => unknown): Promise<boolean> {
@@ -132,6 +138,7 @@ export class ModuleRegistry {
   }
 
   private emit<E extends keyof BusEvents>(event: E, payload: BusEvents[E]): void {
+    if (event === 'view:changed') this.viewRoot = (payload as BusEvents['view:changed']).root;
     for (const fn of this.busListeners.get(event) ?? []) {
       try {
         (fn as (p: BusEvents[E]) => void)(payload);
@@ -171,11 +178,11 @@ export class ModuleRegistry {
         addRules: (id, css) => this.styles.addRules(m.id, id, css),
         removeRules: (id) => this.styles.removeRules(m.id, id),
       },
-      // Placeholder until #19: runs the change without preserving the reading position.
-      position: { preserve: async (change) => change() },
+      position: { preserve: (change) => this.keepPlace(change) },
       announce: (message, priority = 'polite') => this.hooks.announce(message, priority),
       detect: {
-        mainContent: () => doc.querySelector('main, [role="main"], article'),
+        mainContent: () => this.pageMain(),
+        contentRoot: () => this.currentContentRoot(),
         headings: () => [...doc.querySelectorAll<HTMLHeadingElement>('h1, h2, h3, h4, h5, h6')],
         media: () => [...doc.querySelectorAll<HTMLMediaElement>('video, audio')],
         images: () => [...doc.querySelectorAll<HTMLImageElement>('img')],
@@ -187,5 +194,22 @@ export class ModuleRegistry {
         error: (...a: unknown[]) => console.error(`[iic:${m.id}]`, ...a),
       },
     };
+  }
+
+  private keepPlace<T>(change: () => T | Promise<T>): Promise<T> {
+    const run = this.placeQueue.then(() => preservePlace(this.win, () => this.currentContentRoot(), change));
+    this.placeQueue = run.then(() => undefined, () => undefined);
+    return run;
+  }
+
+  private pageMain(): Element | null {
+    return this.win.document.querySelector('main, [role="main"], article');
+  }
+
+  /** The reading view while it is on the page, otherwise the page's own main text. */
+  private currentContentRoot(): Element | null {
+    if (this.viewRoot?.isConnected) return this.viewRoot;
+    this.viewRoot = null;
+    return this.pageMain();
   }
 }

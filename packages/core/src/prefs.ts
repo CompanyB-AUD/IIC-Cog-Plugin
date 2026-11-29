@@ -14,6 +14,8 @@ export const SCHEMA_VERSION = 1;
 
 export interface PrefsDocument {
   schemaVersion: typeof SCHEMA_VERSION;
+  /** Increases on every save. An older copy from storage cannot undo a newer one. */
+  revision: number;
   enabledGlobally: boolean;
   disabledSites: string[];
   activePreset: string | null;
@@ -72,7 +74,7 @@ export function validateModule(descriptors: SettingDescriptor[], raw: unknown): 
 export function defaultDocument(descriptors: DescriptorMap): PrefsDocument {
   const modules: Record<string, ModuleSettings> = {};
   for (const [id, ds] of Object.entries(descriptors)) modules[id] = defaultsFor(ds);
-  return { schemaVersion: SCHEMA_VERSION, enabledGlobally: true, disabledSites: [], activePreset: null, modules };
+  return { schemaVersion: SCHEMA_VERSION, revision: 0, enabledGlobally: true, disabledSites: [], activePreset: null, modules };
 }
 
 /**
@@ -84,6 +86,7 @@ export function migrate(raw: unknown, descriptors: DescriptorMap): PrefsDocument
   const doc = defaultDocument(descriptors);
   if (!isRecord(raw) || raw.schemaVersion !== SCHEMA_VERSION) return doc;
 
+  if (typeof raw.revision === 'number' && Number.isInteger(raw.revision) && raw.revision > 0) doc.revision = raw.revision;
   if (typeof raw.enabledGlobally === 'boolean') doc.enabledGlobally = raw.enabledGlobally;
   if (Array.isArray(raw.disabledSites)) {
     doc.disabledSites = raw.disabledSites
@@ -115,7 +118,9 @@ export class PrefsStore {
     const stored = await this.area.get(PREFS_KEY);
     this.doc = migrate(stored[PREFS_KEY], this.descriptors);
     this.unsubscribeStorage ??= this.area.onChanged((value) => {
-      this.doc = migrate(value, this.descriptors);
+      const incoming = migrate(value, this.descriptors);
+      if (incoming.revision <= this.doc.revision) return;
+      this.doc = incoming;
       this.emit();
     });
     return this.snapshot();
@@ -169,6 +174,7 @@ export class PrefsStore {
     const run = async () => {
       const next = this.snapshot();
       mutate(next);
+      next.revision = this.doc.revision + 1;
       this.doc = next;
       await this.area.set({ [PREFS_KEY]: next });
       this.emit();

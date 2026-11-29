@@ -51,6 +51,11 @@ export interface BusEvents {
   'prefs:changed': { moduleId: string; settings: ModuleSettings };
   'page:ready': { url: string };
   'module:error': { moduleId: string; phase: LifecyclePhase; message: string };
+  /**
+   * A module replaced the readable text, or put the original page back.
+   * `root` is the new text element, already on the page. `null` means use the page's own text.
+   */
+  'view:changed': { root: Element | null };
 }
 
 export type LifecyclePhase = 'init' | 'apply' | 'teardown' | 'action';
@@ -78,7 +83,10 @@ export interface ModuleContext {
   position: { preserve<T>(change: () => T | Promise<T>): Promise<T> };
   announce(message: string, priority?: 'polite' | 'assertive'): void;
   detect: {
+    /** The page's own main text, ignoring a reading view a module may have opened. */
     mainContent(): Element | null;
+    /** The text features should change. A reading view replaces this until it closes. */
+    contentRoot(): Element | null;
     headings(): HTMLHeadingElement[];
     media(): HTMLMediaElement[];
     images(): HTMLImageElement[];

@@ -142,6 +142,7 @@ export class PlaceholderToolbar {
           this.render();
         }}
         announce={(m) => this.announce(m)}
+        notify={(m, kind) => this.notify(m, kind)}
       />,
       this.shadow.lastElementChild as Element,
     );
@@ -155,9 +156,10 @@ interface ViewProps {
   onClose(): void;
   onDismiss(id: number): void;
   announce(message: string): void;
+  notify(message: string, kind: Notice['kind']): void;
 }
 
-function ToolbarView({ state, actions, onToggle, onClose, onDismiss, announce }: ViewProps) {
+function ToolbarView({ state, actions, onToggle, onClose, onDismiss, announce, notify }: ViewProps) {
   const groups = groupModules(state.modules);
   return (
     <div class="iic-root">
@@ -213,9 +215,15 @@ function ToolbarView({ state, actions, onToggle, onClose, onDismiss, announce }:
                   <button
                     type="button"
                     class="iic-secondary"
-                    onClick={async () => {
-                      await actions.resetModule(m.id);
-                      announce(`${m.title} reset to default`);
+                    onClick={() => {
+                      const message = `${m.title} reset to default`;
+                      void actions.resetModule(m.id).then(
+                        () => {
+                          announce(message);
+                          notify(message, 'info');
+                        },
+                        () => notify('Could not reset this feature. Try again.', 'error'),
+                      );
                     }}
                   >
                     Reset this feature
@@ -225,7 +233,7 @@ function ToolbarView({ state, actions, onToggle, onClose, onDismiss, announce }:
             </div>
           ))}
 
-          <ResetAll actions={actions} announce={announce} />
+          <ResetAll actions={actions} announce={announce} notify={notify} />
         </section>
       )}
       <button
@@ -298,13 +306,20 @@ function Slider(props: {
   const { module, control, descriptor, actions } = props;
   const saved = typeof props.value === 'number' ? props.value : descriptor.default;
   const [local, setLocal] = useState(saved);
-  useEffect(() => setLocal(saved), [saved]);
+  const inputRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    const input = inputRef.current;
+    const root = input?.getRootNode();
+    if (root instanceof ShadowRoot && root.activeElement === input) return;
+    setLocal(saved);
+  }, [saved]);
   const id = `${module.id}-${control.setting}`;
   return (
     <div class="iic-control">
       <label for={id}>{control.label}</label>
       <div class="iic-slider">
         <input
+          ref={inputRef}
           id={id}
           type="range"
           min={descriptor.min}
@@ -312,8 +327,14 @@ function Slider(props: {
           step={descriptor.step ?? 1}
           value={local}
           aria-valuetext={`${local}${control.unit ?? ''}`}
-          onInput={(e) => setLocal(Number((e.currentTarget as HTMLInputElement).value))}
-          onChange={(e) => void actions.setValue(module.id, control.setting, Number((e.currentTarget as HTMLInputElement).value))}
+          onInput={(e) => {
+            const raw = Number((e.currentTarget as HTMLInputElement).value);
+            const step = descriptor.step ?? 1;
+            const steps = Math.round((raw - descriptor.min) / step);
+            const value = Number((descriptor.min + steps * step).toPrecision(12));
+            setLocal(value);
+            void actions.setValue(module.id, control.setting, value);
+          }}
         />
         <output for={id}>
           {local}
@@ -324,7 +345,7 @@ function Slider(props: {
   );
 }
 
-function ResetAll({ actions, announce }: { actions: ToolbarActions; announce(m: string): void }) {
+function ResetAll({ actions, announce, notify }: { actions: ToolbarActions; announce(m: string): void; notify(m: string, kind: Notice['kind']): void }) {
   const [confirming, setConfirming] = useState(false);
   const resetRef = useRef<HTMLButtonElement>(null);
   const confirmRef = useRef<HTMLButtonElement>(null);
@@ -351,10 +372,15 @@ function ResetAll({ actions, announce }: { actions: ToolbarActions; announce(m: 
         type="button"
         ref={confirmRef}
         class="iic-danger"
-        onClick={async () => {
-          await actions.resetAll();
-          announce('All settings reset to defaults');
-          finish();
+        onClick={() => {
+          void actions.resetAll().then(
+            () => {
+              announce('All settings reset to defaults');
+              notify('All settings reset to defaults', 'info');
+              finish();
+            },
+            () => notify('Could not reset settings. Try again.', 'error'),
+          );
         }}
       >
         Yes, reset everything

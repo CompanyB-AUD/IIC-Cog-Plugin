@@ -17,6 +17,8 @@ Implement the cognitive support and local content processing behind the shared c
 
 ## First session
 
+Read [what Core has ready](../../modules/README.md) before you add a feature.
+
 1. Read the shared guides and your role guide.
 2. Choose an issue, individual assignee and reviewer.
 3. Fetch the current team branch and create an issue branch from it.

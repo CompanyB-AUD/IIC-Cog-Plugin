@@ -99,6 +99,81 @@ describe('ModuleRegistry', () => {
     expect(lineHeightToken()).toBe('');
   });
 
+  it('overlapping applies scroll the paragraph only once', async () => {
+    document.body.innerHTML = '<main><p id="b">B</p></main>';
+    const paragraph = document.getElementById('b')!;
+    let natural = 25;
+    let offset = 0;
+    paragraph.getBoundingClientRect = () => {
+      const top = natural - offset;
+      return { top, bottom: top + 30, left: 0, right: 10, width: 10, height: 30, x: 0, y: top, toJSON() { return {}; } } as DOMRect;
+    };
+    const scrolled: number[] = [];
+    const original = window.scrollBy;
+    window.scrollBy = ((_x: number, y: number) => { offset += y; scrolled.push(y); }) as typeof window.scrollBy;
+    let calls = 0;
+    let release: () => void = () => {};
+    const { registry } = await setup([
+      defineModule({
+        id: 'stub.shift',
+        owner: 'B',
+        apiVersion: 1,
+        title: 'Shift',
+        group: 'reading',
+        settings: [],
+        controls: [],
+        init() {},
+        apply() {
+          calls += 1;
+          if (calls < 2) return;
+          natural = 125;
+          if (calls === 2) return new Promise<void>((resolve) => { release = resolve; });
+        },
+        teardown() {},
+      }),
+    ]);
+    await registry.start();
+    const first = registry.applyAll();
+    const second = registry.applyAll();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    release();
+    await first;
+    await second;
+    window.scrollBy = original;
+    expect(scrolled).toEqual([100]);
+  });
+
+  it('keeps the visible paragraph when apply changes the layout', async () => {
+    document.body.innerHTML = '<main><p id="a">A</p><p id="b">B</p></main>';
+    const box = (el: Element, top: number, height: number) => {
+      el.getBoundingClientRect = () =>
+        ({ top, bottom: top + height, left: 0, right: 10, width: 10, height, x: 0, y: top, toJSON() { return {}; } }) as DOMRect;
+    };
+    box(document.getElementById('a')!, -40, 20);
+    const paragraph = document.getElementById('b')!;
+    box(paragraph, 25, 30);
+    const scrolled: number[] = [];
+    const original = window.scrollBy;
+    window.scrollBy = ((_x: number, y: number) => { scrolled.push(y); }) as typeof window.scrollBy;
+    const { registry } = await setup([
+      defineModule({
+        id: 'stub.shift',
+        owner: 'B',
+        apiVersion: 1,
+        title: 'Shift',
+        group: 'reading',
+        settings: [],
+        controls: [],
+        init() {},
+        apply() { box(paragraph, 125, 30); },
+        teardown() {},
+      }),
+    ]);
+    await registry.start();
+    window.scrollBy = original;
+    expect(scrolled).toEqual([100]);
+  });
+
   it('cleans up after a module even if its own teardown throws', async () => {
     const leaky = defineModule({
       ...lineSpacingStub,
@@ -124,14 +199,107 @@ describe('ModuleRegistry', () => {
   });
 });
 
+describe('content root', () => {
+  function module(id: string, init: (ctx: ModuleContext) => void): IicModule {
+    return defineModule({
+      id,
+      owner: 'B',
+      apiVersion: 1,
+      title: 'View stub',
+      group: 'reading',
+      settings: [],
+      controls: [],
+      init,
+      apply() {},
+      teardown() {},
+    });
+  }
+
+  beforeEach(() => {
+    document.body.innerHTML = '<main id="page"><p>Original</p></main>';
+  });
+
+  it('uses the page text until a module opens a reading view', async () => {
+    let ctx: ModuleContext | undefined;
+    const { registry } = await setup([module('stub.view', (c) => { ctx = c; })]);
+    await registry.start();
+    expect(ctx?.detect.contentRoot()?.id).toBe('page');
+    expect(ctx?.detect.mainContent()?.id).toBe('page');
+
+    const view = document.createElement('article');
+    view.id = 'reading-view';
+    document.body.append(view);
+    ctx?.bus.emit('view:changed', { root: view });
+
+    expect(ctx?.detect.contentRoot()?.id).toBe('reading-view');
+    expect(ctx?.detect.mainContent()?.id).toBe('page');
+
+    ctx?.bus.emit('view:changed', { root: null });
+    expect(ctx?.detect.contentRoot()?.id).toBe('page');
+  });
+
+  it('tells other modules when the readable text changes', async () => {
+    let switcher: ModuleContext | undefined;
+    const seen: Array<string | null> = [];
+    const { registry } = await setup([
+      module('stub.switcher', (c) => { switcher = c; }),
+      module('stub.listener', (c) => {
+        c.bus.on('view:changed', () => seen.push(c.detect.contentRoot()?.id ?? null));
+      }),
+    ]);
+    await registry.start();
+    const view = document.createElement('article');
+    view.id = 'reading-view';
+    document.body.append(view);
+    switcher?.bus.emit('view:changed', { root: view });
+    switcher?.bus.emit('view:changed', { root: null });
+    expect(seen).toEqual(['reading-view', 'page']);
+  });
+
+  it('returns to the page text when the reading view has been removed', async () => {
+    let ctx: ModuleContext | undefined;
+    const { registry } = await setup([module('stub.view', (c) => { ctx = c; })]);
+    await registry.start();
+    const view = document.createElement('article');
+    view.id = 'reading-view';
+    document.body.append(view);
+    ctx?.bus.emit('view:changed', { root: view });
+    expect(ctx?.detect.contentRoot()?.id).toBe('reading-view');
+    view.remove();
+    expect(ctx?.detect.contentRoot()?.id).toBe('page');
+  });
+
+  it('returns to the page text when the plugin stops', async () => {
+    let ctx: ModuleContext | undefined;
+    const { registry } = await setup([module('stub.view', (c) => { ctx = c; })]);
+    await registry.start();
+    const view = document.createElement('article');
+    view.id = 'reading-view';
+    document.body.append(view);
+    ctx?.bus.emit('view:changed', { root: view });
+    await registry.stopAll();
+    expect(ctx?.detect.contentRoot()?.id).toBe('page');
+  });
+});
+
 describe('StyleService token ownership', () => {
   it('lets a module set only the tokens its company owns', () => {
     const styles = new StyleService(document);
+    const font = () => document.documentElement.style.getPropertyValue('--iic-font-family');
     expect(styles.setToken('B', '--iic-line-height', '2')).toBe(true);
+    expect(styles.setToken('B', '--iic-font-family', 'Georgia, serif')).toBe(true);
     expect(styles.setToken('B', '--iic-font-scale', '1.5')).toBe(false);
     expect(styles.setToken('A', '--iic-line-height', '3')).toBe(false);
+    expect(styles.setToken('A', '--iic-font-family', 'monospace')).toBe(false);
+    expect(styles.setToken('A', '--iic-fg', '#111')).toBe(true);
     expect(document.documentElement.style.getPropertyValue('--iic-line-height')).toBe('2');
     expect(document.documentElement.style.getPropertyValue('--iic-font-scale')).toBe('');
+    expect(font()).toBe('Georgia, serif');
+    expect(document.documentElement.style.getPropertyValue('--iic-fg')).toBe('#111');
+    styles.clearTokensOwnedBy('B');
+    expect(document.documentElement.style.getPropertyValue('--iic-line-height')).toBe('');
+    expect(font()).toBe('');
+    expect(document.documentElement.style.getPropertyValue('--iic-fg')).toBe('#111');
   });
 
   it('refuses rule ids that could break out of the managed element', () => {
