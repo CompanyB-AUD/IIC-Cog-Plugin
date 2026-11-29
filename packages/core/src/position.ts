@@ -3,6 +3,7 @@
  * The same element is used when it is still on the page (spacing).
  * A reading view is matched by data-iic-anchor, which is the paragraph's number.
  * Nothing is written onto the live page.
+ * Only the window is scrolled. A page that scrolls inside its own box is not handled yet.
  */
 
 /** Elements that count as a paragraph for reading position. Menus outside the original reading are not included. */

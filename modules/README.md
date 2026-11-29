@@ -95,6 +95,10 @@ In Chrome:
 
 The paragraph that stays is the one at the top of the window.
 
+## Limits
+
+`preservePlace` only scrolls the window. If the reading scrolls inside a box, the reader is not kept on the same paragraph yet.
+
 Then stop the demo with Control C and run:
 
 ```sh

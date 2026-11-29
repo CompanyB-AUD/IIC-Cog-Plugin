@@ -307,13 +307,33 @@ function Slider(props: {
   const saved = typeof props.value === 'number' ? props.value : descriptor.default;
   const [local, setLocal] = useState(saved);
   const inputRef = useRef<HTMLInputElement>(null);
+  const frame = useRef<number | null>(null);
+  const queued = useRef<number | null>(null);
+  const dragged = useRef(false);
   useEffect(() => {
     const input = inputRef.current;
     const root = input?.getRootNode();
     if (root instanceof ShadowRoot && root.activeElement === input) return;
     setLocal(saved);
   }, [saved]);
+  useEffect(() => () => {
+    if (frame.current !== null) cancelAnimationFrame(frame.current);
+  }, []);
   const id = `${module.id}-${control.setting}`;
+  const snap = (raw: number) => {
+    const step = descriptor.step ?? 1;
+    const steps = Math.round((raw - descriptor.min) / step);
+    return Number((descriptor.min + steps * step).toPrecision(12));
+  };
+  const flush = () => {
+    if (frame.current !== null) {
+      cancelAnimationFrame(frame.current);
+      frame.current = null;
+    }
+    const value = queued.current;
+    queued.current = null;
+    if (value !== null) void actions.setValue(module.id, control.setting, value);
+  };
   return (
     <div class="iic-control">
       <label for={id}>{control.label}</label>
@@ -328,12 +348,22 @@ function Slider(props: {
           value={local}
           aria-valuetext={`${local}${control.unit ?? ''}`}
           onInput={(e) => {
-            const raw = Number((e.currentTarget as HTMLInputElement).value);
-            const step = descriptor.step ?? 1;
-            const steps = Math.round((raw - descriptor.min) / step);
-            const value = Number((descriptor.min + steps * step).toPrecision(12));
+            const value = snap(Number((e.currentTarget as HTMLInputElement).value));
+            dragged.current = true;
             setLocal(value);
-            void actions.setValue(module.id, control.setting, value);
+            queued.current = value;
+            if (frame.current !== null) return;
+            frame.current = requestAnimationFrame(() => {
+              frame.current = null;
+              const next = queued.current;
+              queued.current = null;
+              if (next !== null) void actions.setValue(module.id, control.setting, next);
+            });
+          }}
+          onBlur={() => {
+            flush();
+            if (!dragged.current) setLocal(saved);
+            dragged.current = false;
           }}
         />
         <output for={id}>

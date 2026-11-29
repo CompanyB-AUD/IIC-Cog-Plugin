@@ -16,10 +16,13 @@ let profile: string;
 
 test.beforeAll(() => {
   if (!existsSync(join(EXTENSION, 'manifest.json'))) throw new Error('Run `pnpm build` first: dist/manifest.json is missing.');
+});
+
+test.beforeEach(() => {
   profile = mkdtempSync(join(tmpdir(), 'iic-e2e-'));
 });
 
-test.afterAll(() => rmSync(profile, { recursive: true, force: true }));
+test.afterEach(() => rmSync(profile, { recursive: true, force: true }));
 
 async function launch(): Promise<BrowserContext> {
   return chromium.launchPersistentContext(profile, {
