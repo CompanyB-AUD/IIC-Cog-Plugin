@@ -51,7 +51,7 @@ Priority follows the backlog. Controls for Should and Could features appear only
 | Reading | Paragraph spacing | slider | Paragraph spacing | 1×–2× | Feat. #28 | Must |
 | Reading | Line width | select | Line width | Narrow / Medium / Full | Feat. #28 | Must |
 | Reading | Font | select | Font | Page font / readable fonts (owner open, see section 8) | Feat. #28 or Company A | Must |
-| Reading | Reading ruler | toggle | Reading ruler | Highlight the line you are reading | UI/UX #29 | Must |
+| Reading | Reading ruler | toggle | Reading ruler | Highlight the line you are reading | UI/UX #29 ([spec](reading-ruler.md)) | Must |
 | Reading | Sections | toggle + panel | Split into sections | Show one section at a time, with next and previous | Feat. #30 | Must |
 | Reading | Progress and time | toggle | Show progress | Progress bar and estimated time left | UI/UX #31 | Must |
 | Reading | Reading speed | slider | Reading speed | Words per minute, used for the time estimate | UI/UX #31 | Must |
