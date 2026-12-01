@@ -39,6 +39,11 @@ const FORBIDDEN_TAGS = [
  * keeps the text of a removed element, which would leave orphan words behind (for example
  * the caption "Your notes ..." of a removed text box, or a video's fallback message).
  * Form and fieldset are NOT listed: they may wrap real paragraphs we want to keep.
+ *
+ * ACCORDION HEADINGS (PR #59 review): pages write <h3><button>Unit 1</button></h3>. Dropping
+ * the button's text here would leave an EMPTY heading, so extract.ts unwraps buttons that sit
+ * inside headings BEFORE Readability and this sanitizer run (the heading keeps its text; no
+ * button is ever copied). Buttons anywhere else still disappear with their label.
  */
 const DROP_CONTENT_TAGS = [
   'label', 'button', 'textarea', 'select', 'option',
@@ -53,13 +58,16 @@ const DROP_CONTENT_TAGS = [
  * tables, lists and the `data-iic-anchor` attribute (data-* attributes are allowed by
  * default), which is what reading mode needs.
  *
+ * `dirty` may be a string or a DOM node. A node is used by extract.ts so the markup is
+ * parsed once, into an inert document, and never re-parsed from a string afterwards.
+ *
  * @throws if DOMPurify is not supported in this environment
  */
-export function sanitizeToFragment(dirtyHtml: string): DocumentFragment {
+export function sanitizeToFragment(dirty: string | Node): DocumentFragment {
   if (!DOMPurify.isSupported) {
     throw new Error('DOMPurify is not supported here; refusing to render unsanitized content.');
   }
-  return DOMPurify.sanitize(dirtyHtml, {
+  return DOMPurify.sanitize(dirty, {
     // Plain HTML only: no SVG or MathML (large attack surface, nothing we need to read).
     USE_PROFILES: { html: true },
     FORBID_TAGS: FORBIDDEN_TAGS,

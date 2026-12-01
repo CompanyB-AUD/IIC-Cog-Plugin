@@ -11,12 +11,12 @@ Turning it on shows the page's main text as one clean column and hides the rest.
 Pipeline (`src/reading-mode/`):
 
 1. `anchors.ts`: number the original page's blocks (headings, paragraphs, list items…) in document order.
-2. `extract.ts`: deep-clone the page, stamp the same numbers on the CLONE, run Mozilla Readability on the clone, then sanitise with DOMPurify **last**. The live page is never modified.
-3. `reading-view.ts`: build an `<article data-iic-reading-view>`, restore heading levels (Readability turns h1 into h2).
-4. `reading-mode.ts`: the module (states: off / fallback / reading), position keeping, announcements.
+2. `extract.ts`: deep-clone the page, stamp the same numbers on the CLONE (unwrapping accordion buttons inside headings), run Mozilla Readability on the clone, tidy headings on an inert copy (`headings.ts`: restore levels, exactly one h1), then sanitise with DOMPurify **last**. The live page is never modified, and nothing edits the markup after the sanitiser.
+3. `reading-view.ts`: build an `<article data-iic-reading-view>` and measure/scroll reading position. Fixed/sticky bars and menu landmarks are ignored when finding the reader's place (`page-chrome.ts`).
+4. `reading-mode.ts`: the module (states: off / fallback / reading), position keeping, keyboard focus kept and restored, announcements. `document` is looked up when the module runs, so importing the package needs no DOM.
 5. `styles.ts`: CSS for the view and for the fallback.
 
-If no main text is found (or under 100 characters), the module says so in plain language and hides page-level menus and side panels instead (AC-E4.4).
+If no main text is found (or under 100 characters), the module says so in plain language and hides page-level menus and side panels instead (AC-E4.4). The fallback never hides a `<header>` that holds a heading.
 
 ## Pinned libraries
 
@@ -24,7 +24,7 @@ If no main text is found (or under 100 characters), the module says so in plain 
 
 ## Evidence so far (jsdom only)
 
-57 tests pass across the repo (38 in this module): anchors, sanitiser/XSS, the demo page against a hand-made checklist (`test/fixtures/demo-checklist.ts`), no-leftovers after turn-off, idempotence, teardown, fallback, error-path cleanup, and the module run through the real `ModuleRegistry`.
+75 tests pass across the repo in a scratch copy of the merged branch (56 in this module): anchors, sanitiser/XSS, the demo page against a hand-made checklist (`test/fixtures/demo-checklist.ts`), no-leftovers after turn-off, idempotence, teardown, fallback, error-path cleanup, and the module run through the real `ModuleRegistry`.
 
 ## NOT verified
 

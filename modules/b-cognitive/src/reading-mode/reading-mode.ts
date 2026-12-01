@@ -26,6 +26,7 @@
  * (anchors.ts); it does not yet use ctx.position.preserve, which is a placeholder until #19.
  */
 import { defineModule, type ModuleContext, type ModuleSettings } from '@iic/core';
+import { PLUGIN_UI_SELECTOR } from './anchors';
 import { extractReadableContent, type ExtractionOk, type FailureReason } from './extract';
 import { buildReadingView, scrollViewToAnchor, topVisibleOriginalIndex, topVisibleViewAnchor } from './reading-view';
 import { HIDE_DISTRACTIONS_CSS, READING_VIEW_CSS, RULES_FALLBACK, RULES_READING } from './styles';
@@ -43,33 +44,55 @@ const FALLBACK_MESSAGES: Record<FailureReason, string> = {
 type State =
   | { kind: 'off' }
   | { kind: 'fallback' }
-  | { kind: 'reading'; view: HTMLElement; originalBlocks: readonly Element[]; savedScrollY: number };
+  | {
+      kind: 'reading';
+      view: HTMLElement;
+      originalBlocks: readonly Element[];
+      savedScrollY: number;
+      /** What had keyboard focus before the original was hidden, so we can give it back. */
+      previousFocus: Element | null;
+    };
 
 /**
  * Factory so each test (or each page) gets its own private state. Production code uses
  * the ready-made `readingMode` exported from index.ts.
  */
-export function createReadingMode(doc: Document = document) {
+export function createReadingMode(doc?: Document) {
   let ctx: ModuleContext | null = null;
   let state: State = { kind: 'off' };
 
-  const win = () => doc.defaultView ?? window;
+  // `document` is looked up when the module RUNS, never when it is imported (PR #59 review,
+  // point 5): a default parameter such as `doc = document` is evaluated at import time and
+  // throws "document is not defined" in a service worker or options page that only wants the
+  // module's descriptors. Tests pass their own document through the parameter.
+  const getDoc = (): Document => doc ?? document;
+  const win = () => getDoc().defaultView ?? window;
 
   /** Show the reading view. If anything fails halfway, undo it: the registry will NOT call teardown() after an apply() error. */
   function enterReading(c: ModuleContext, result: ExtractionOk): void {
+    const d = getDoc();
     // Measure BEFORE changing the page: once the original is hidden every block has zero height.
     const topIndex = topVisibleOriginalIndex(result.originalBlocks);
     const savedScrollY = win().scrollY;
+    const previousFocus = d.activeElement; // also before: hiding the original makes the browser drop focus
 
-    const view = buildReadingView(doc, result);
+    const view = buildReadingView(d, result);
     try {
-      doc.body.append(view);
+      d.body.append(view);
       c.style.addRules(RULES_READING, READING_VIEW_CSS);
-      state = { kind: 'reading', view, originalBlocks: result.originalBlocks, savedScrollY };
+      state = { kind: 'reading', view, originalBlocks: result.originalBlocks, savedScrollY, previousFocus };
 
       // Land the reader on the same paragraph in the new view; top of page if unknown.
       const landed = topIndex !== null && scrollViewToAnchor(view, topIndex);
       if (!landed) win().scrollTo(0, 0);
+
+      // KEYBOARD FOCUS (PR #59 review, point 3). If focus was inside the content we just
+      // hid (a text box, a link), the browser throws it away and the next Tab starts from the
+      // top of the page. Move it into the reading view instead. Focus on plugin UI (the
+      // toolbar button that was just pressed) or on nothing at all is left alone.
+      if (previousFocus && previousFocus !== d.body && !previousFocus.closest(PLUGIN_UI_SELECTOR)) {
+        view.focus({ preventScroll: true }); // preventScroll: we have already positioned the view
+      }
     } catch (err) {
       view.remove();
       c.style.removeRules(RULES_READING);
@@ -95,8 +118,11 @@ export function createReadingMode(doc: Document = document) {
     state = { kind: 'off' };
 
     if (previous.kind === 'reading') {
+      const d = getDoc();
       // Measure the view BEFORE removing it, or there is nothing left to measure.
       const anchor = topVisibleViewAnchor(previous.view);
+      // Is keyboard focus inside the view? Remove it and focus would fall to <body>.
+      const focusWasInView = previous.view.contains(d.activeElement);
       previous.view.remove();
       c?.style.removeRules(RULES_READING);
 
@@ -105,6 +131,12 @@ export function createReadingMode(doc: Document = document) {
       const target = anchor === null ? undefined : previous.originalBlocks[anchor];
       if (target?.isConnected) target.scrollIntoView({ block: 'start', behavior: 'instant' });
       else win().scrollTo(0, previous.savedScrollY);
+
+      // Give keyboard focus back to what had it, but only if the view had focus (we moved it
+      // there, or the reader tabbed within it). If the reader has since moved to the toolbar,
+      // that is where they are working and we must not pull them away.
+      const back = previous.previousFocus;
+      if (focusWasInView && back?.isConnected && back instanceof HTMLElement) back.focus({ preventScroll: true });
     } else if (previous.kind === 'fallback') {
       c?.style.removeRules(RULES_FALLBACK);
     }
@@ -140,7 +172,7 @@ export function createReadingMode(doc: Document = document) {
       if (wantOn && state.kind === 'off') {
         // Only extract when switching ON from off. Re-applying "on" does nothing (idempotent),
         // and a page that already failed once is not re-tried on every settings change.
-        const result = extractReadableContent(doc);
+        const result = extractReadableContent(getDoc());
         if (result.status === 'ok') enterReading(c, result);
         else enterFallback(c, result.reason, result.detail);
       } else if (!wantOn && state.kind !== 'off') {

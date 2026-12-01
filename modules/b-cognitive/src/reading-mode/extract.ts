@@ -6,7 +6,8 @@
  *   2. clone the whole document         (Readability destroys what it is given)
  *   3. stamp the clone's blocks         (anchors; see anchors.ts)
  *   4. run Readability on the clone     (finds the main content)
- *   5. sanitize the result              (LAST step; see sanitize.ts)
+ *   5. parse the result into an inert copy and tidy its headings (headings.ts)
+ *   6. sanitize that copy               (LAST step; nothing edits the markup afterwards)
  *
  * This file never touches the live page: it only reads it. The caller decides what to
  * show. Every failure is returned as a value (not thrown) so the caller can fall back
@@ -14,6 +15,7 @@
  */
 import { Readability } from '@mozilla/readability';
 import { ANCHOR_ATTR, collectBlocks } from './anchors';
+import { chooseMainHeadingText, ensureSingleMainHeading, restoreHeadingLevels } from './headings';
 import { sanitizeToFragment } from './sanitize';
 
 /** Why extraction did not produce a usable view. Each maps to a plain-language message. */
@@ -24,8 +26,6 @@ export type FailureReason =
 
 export interface ExtractionOk {
   status: 'ok';
-  /** Page title as Readability read it. Used only if the content has no <h1>. */
-  title: string;
   /** Sanitized main content. Elements carry data-iic-anchor numbers. Safe to insert. */
   fragment: DocumentFragment;
   /** Blocks of the ORIGINAL page, index = anchor number. Kept in memory, never written to the page. */
@@ -52,6 +52,19 @@ export type ExtractionResult = ExtractionOk | ExtractionFailed;
  * Revisit it with the pages used in testing (Sprint 4) and record the outcome.
  */
 export const MIN_ARTICLE_CHARS = 100;
+
+/**
+ * Accordion headings are written <h3><button aria-expanded>Unit 1</button></h3>. Both
+ * Readability and the sanitizer delete buttons together with their text, which would leave
+ * an empty heading (PR #59 review). So inside headings we replace each button by its own
+ * contents; the heading keeps the words, and no button is ever copied into the reading view.
+ * Works on the CLONE only (the live page is never touched).
+ */
+function unwrapButtonsInHeadings(root: ParentNode): void {
+  for (const button of Array.from(root.querySelectorAll('h1 button, h2 button, h3 button, h4 button, h5 button, h6 button'))) {
+    button.replaceWith(...Array.from(button.childNodes));
+  }
+}
 
 /** Only well-formed language tags (e.g. "en", "en-GB") are copied onto our element. */
 const LANG_TAG = /^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$/;
@@ -86,6 +99,12 @@ export function extractReadableContent(doc: Document): ExtractionResult {
     }
     cloneBlocks.forEach((block, i) => block.setAttribute(ANCHOR_ATTR, String(i)));
 
+    // 3b. Accordion headings: <h3><button>Unit 1</button></h3>. Readability itself deletes
+    //     <button> elements WITH their text (it treats them as page controls), which would
+    //     leave an empty heading (PR #59 review). Doing this on the disposable clone, before
+    //     Readability, keeps the words; the live button is never copied.
+    unwrapButtonsInHeadings(clone);
+
     // 4. Find the main content. parse() returns null when it finds nothing usable
     //    (the docs don't say so explicitly; this is covered by a test).
     const article = new Readability(clone).parse();
@@ -95,8 +114,17 @@ export function extractReadableContent(doc: Document): ExtractionResult {
       return { status: 'failed', reason: 'no-main-content', detail: `only ${textLength} characters found` };
     }
 
-    // 5. Sanitize LAST. Nothing may modify the markup after this point.
-    const fragment = sanitizeToFragment(article.content);
+    // 5. Parse Readability's output into an INERT document: one that has no window, so
+    //    scripts do not run and images/frames do not load. All our markup edits happen on
+    //    this copy, BEFORE sanitizing (PR #59 review: edits after the sanitizer could
+    //    undo it, so the sanitizer must be last).
+    const inert = doc.implementation.createHTMLDocument('');
+    inert.body.innerHTML = article.content;
+    restoreHeadingLevels(inert, inert.body, originalBlocks);
+    ensureSingleMainHeading(inert, inert.body, chooseMainHeadingText(originalBlocks, article.title ?? ''));
+
+    // 6. Sanitize LAST. A DOM node (not a string) goes in, so the markup is not re-parsed.
+    const fragment = sanitizeToFragment(inert.body);
     if ((fragment.textContent ?? '').trim().length === 0) {
       // The sanitizer removed everything (the "content" was only scripts/forms/media).
       return { status: 'failed', reason: 'no-main-content', detail: 'nothing left after sanitizing' };
@@ -104,7 +132,6 @@ export function extractReadableContent(doc: Document): ExtractionResult {
 
     return {
       status: 'ok',
-      title: (article.title ?? '').trim(),
       fragment,
       originalBlocks,
       lang: article.lang && LANG_TAG.test(article.lang) ? article.lang : null,

@@ -5,6 +5,7 @@
  */
 import { ANCHOR_ATTR, findFirstVisibleIndex, nearestAvailableIndex } from './anchors';
 import type { ExtractionOk } from './extract';
+import { createChromeChecker } from './page-chrome';
 import { VIEW_ATTR } from './styles';
 
 /**
@@ -20,46 +21,34 @@ export function buildReadingView(doc: Document, result: ExtractionOk): HTMLEleme
   if (result.lang) view.lang = result.lang;
   if (result.dir) view.dir = result.dir;
 
+  // The fragment is already sanitized AND final: headings were tidied before the sanitizer
+  // ran (extract.ts), so nothing here edits the markup (PR #59 review).
   view.append(result.fragment);
-  restoreHeadingLevels(doc, view, result.originalBlocks);
-
-  // Readability removes a heading that merely repeats the page title. If that left the
-  // copy with no <h1> (the page itself had none), add the title as one so the page still
-  // has a main heading. textContent (not innerHTML) so the title can never be read as markup.
-  if (result.title && !view.querySelector('h1')) {
-    const h1 = doc.createElement('h1');
-    h1.textContent = result.title;
-    view.prepend(h1);
-  }
   return view;
 }
 
-const HEADING_TAG = /^H[1-6]$/;
-
 /**
- * Readability turns every <h1> into an <h2> (it treats the page title as the only h1).
- * Heading levels are navigation for screen-reader users, so we put each heading back to
- * the level the author wrote, using the anchor number to find the original element.
+ * Block number (see anchors.ts) of the original-page block at the top of the screen, or null.
  *
- * Why this does not undermine the sanitizing: nothing is re-parsed. We create a new
- * element whose tag is one of h1..h6 (already allowed), and MOVE the existing, already
- * sanitized children and attributes into it. No new markup is introduced.
+ * Blocks that are page chrome (a fixed/sticky menu, a banner, a sidebar) are skipped: a
+ * pinned menu is always "at the top of the screen", so counting it would make every reader
+ * land at the top of the article (PR #59 review, AC-E4.5). The chrome check is only run for
+ * blocks that are below the top edge, because blocks already scrolled past cannot be chosen.
  */
-export function restoreHeadingLevels(doc: Document, view: HTMLElement, originalBlocks: readonly Element[]): void {
-  for (const [n, el] of anchorsIn(view)) {
-    const original = originalBlocks[n];
-    if (!original || !HEADING_TAG.test(original.tagName) || !HEADING_TAG.test(el.tagName)) continue;
-    if (original.tagName === el.tagName) continue;
-    const fixed = doc.createElement(original.tagName.toLowerCase());
-    for (const attr of Array.from(el.attributes)) fixed.setAttribute(attr.name, attr.value);
-    fixed.append(...Array.from(el.childNodes));
-    el.replaceWith(fixed);
-  }
-}
-
-/** Block number (see anchors.ts) of the original-page block at the top of the screen, or null. */
-export function topVisibleOriginalIndex(blocks: readonly Element[]): number | null {
-  return findFirstVisibleIndex(blocks.length, (i) => blocks[i]?.getBoundingClientRect() ?? null);
+export function topVisibleOriginalIndex(blocks: readonly Element[], viewportTop = 0): number | null {
+  const first = blocks[0];
+  const isChrome = createChromeChecker(first?.ownerDocument ?? document);
+  return findFirstVisibleIndex(
+    blocks.length,
+    (i) => {
+      const block = blocks[i];
+      const rect = block?.getBoundingClientRect();
+      if (!block || !rect) return null;
+      if (rect.bottom <= viewportTop) return rect; // already above the screen: no need to classify it
+      return isChrome(block) ? null : rect;
+    },
+    viewportTop,
+  );
 }
 
 /** All anchor numbers present in the view, mapped to their elements. */

@@ -58,14 +58,37 @@ body > :not([${VIEW_ATTR}]):not([id^="iic-"]) {
 /**
  * FALLBACK ("hide distractions"): used when extraction fails. The issue requires it to
  * exist inside #25 even if the fuller #27 feature is deferred, so this is deliberately
- * the simplest thing that works: hide the page-level landmarks that are usually clutter.
+ * the simplest thing that works: hide the page's FRAME (menus, banners, sidebars, footers).
  *
- * The :not(... *) part keeps landmarks that sit INSIDE main content (an <article>'s own
- * <header>, say), so we don't hide a real heading by accident. #27 will replace this with
- * a configurable version that dims instead of hides and keeps necessary controls.
+ * WHAT IS HIDDEN, AND WHAT IS NOT (PR #59 review, point 4)
+ * This runs exactly on unusual or short pages, which often have no <main> and use
+ * <section><header><h2>Question 1</h2></header> for real content. So:
+ *  1. nav / aside / footer (and their ARIA roles) are hidden unless inside main/article;
+ *  2. a <header> is hidden only if it is a top-level site banner (a direct child of <body>)
+ *  3. ...or if it sits outside main/article/section AND contains no heading at all.
+ *     A header that holds a heading is content and is never hidden.
+ * Anything inside plugin UI (an element with an id starting "iic-", or its descendants) is
+ * never touched.
+ *
+ * Kept as an array so tests can check each selector against sample pages (jsdom has no
+ * layout engine, but it can answer "does this selector match this element?").
+ * #27 will replace this with a configurable version that dims instead of hides.
  */
+const NOT_IN_CONTENT = ':not(:where(main, article, [role="main"]) *)';
+const NOT_IN_CONTENT_OR_SECTION = ':not(:where(main, article, section, [role="main"]) *)';
+const NOT_PLUGIN_UI = ':not([id^="iic-"]):not([id^="iic-"] *)';
+
+export const HIDE_DISTRACTIONS_SELECTORS: readonly string[] = [
+  // 1. Menus, sidebars, footers outside the content.
+  `:where(nav, aside, footer, [role="navigation"], [role="complementary"], [role="contentinfo"])${NOT_IN_CONTENT}${NOT_PLUGIN_UI}`,
+  // 2. Top-level site banner.
+  `:where(body > header, body > [role="banner"])${NOT_PLUGIN_UI}`,
+  // 3. Other headers outside content, but only if they hold no heading.
+  `:where(header, [role="banner"])${NOT_IN_CONTENT_OR_SECTION}:not(:has(h1, h2, h3, h4, h5, h6))${NOT_PLUGIN_UI}`,
+];
+
 export const HIDE_DISTRACTIONS_CSS = `
-:where(header, nav, aside, footer, [role="banner"], [role="navigation"], [role="complementary"], [role="contentinfo"]):not(:where(main, article, [role="main"]) *):not([id^="iic-"]) {
+${HIDE_DISTRACTIONS_SELECTORS.join(',\n')} {
   display: none !important;
 }
 `;
