@@ -4,8 +4,8 @@ import { lineSpacingStub } from '@iic/core/stubs/line-spacing-stub';
 import { MODULES } from '../src/modules';
 
 describe('registered features', () => {
-  it('lists the line spacing stand-in until a real feature is added', () => {
-    expect(MODULES.map((module) => module.id)).toEqual([lineSpacingStub.id]);
+  it('lists the line spacing stand-in (until #28 replaces it) and the sections feature', () => {
+    expect(MODULES.map((module) => module.id)).toEqual([lineSpacingStub.id, 'b.chunking']);
   });
 
   it('every feature matches the shared contract', () => {

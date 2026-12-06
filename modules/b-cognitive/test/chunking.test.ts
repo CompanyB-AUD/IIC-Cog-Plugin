@@ -1,3 +1,4 @@
+import { blocksIn } from '@iic/core';
 import { describe, expect, it } from 'vitest';
 import {
   LABEL_BEFORE_FIRST_HEADING,
@@ -7,16 +8,6 @@ import {
   type ChunkPlan,
 } from '../src/chunking/chunk';
 import { chunkAt, describePosition, positionOf, step } from '../src/chunking/navigation';
-
-/**
- * TEST STAND-IN for Core's `blocksIn()` (Core PR #62, not yet on main).
- * Same selector as Core's READING_BLOCKS. Replace with `import { blocksIn } from '@iic/core'`
- * once #62 is promoted to main.
- */
-const READING_BLOCKS = 'h1, h2, h3, h4, h5, h6, p, li, blockquote, pre, table, figure';
-function blocksIn(root: Element): Element[] {
-  return [...root.querySelectorAll(READING_BLOCKS)];
-}
 
 function reading(html: string): { root: HTMLElement; blocks: Element[] } {
   const root = document.createElement('article');
