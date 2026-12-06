@@ -72,6 +72,7 @@ export class SharedToolbar {
   private observer: MutationObserver;
   private noticeId = 0;
   private savedMarginRight: string | null = null;
+  private shiftedFixedElements = new Map<HTMLElement, { right: string; transform: string }>();
   private resizeListener: (() => void) | null = null;
 
   constructor(
@@ -91,8 +92,9 @@ export class SharedToolbar {
     // Some pages rebuild <body>; put the toolbar back if it is removed.
     this.observer = new MutationObserver(() => {
       if (!this.host.isConnected && doc.body) doc.body.append(this.host);
+      if (this.state.open) this.shiftFixedElements();
     });
-    this.observer.observe(doc.body, { childList: true });
+    this.observer.observe(doc.body, { childList: true, subtree: true });
     this.render();
   }
 
@@ -166,6 +168,7 @@ export class SharedToolbar {
         this.savedMarginRight = this.doc.documentElement.style.marginRight;
       }
       this.doc.documentElement.style.marginRight = `${PANEL_WIDTH_PX}px`;
+      this.shiftFixedElements();
     } else {
       this.restorePushAside();
     }
@@ -175,6 +178,42 @@ export class SharedToolbar {
     if (this.savedMarginRight !== null) {
       this.doc.documentElement.style.marginRight = this.savedMarginRight;
       this.savedMarginRight = null;
+    }
+    for (const [element, saved] of this.shiftedFixedElements) {
+      element.style.right = saved.right;
+      element.style.transform = saved.transform;
+    }
+    this.shiftedFixedElements.clear();
+  }
+
+  private shiftFixedElements(): void {
+    const win = this.doc.defaultView;
+    if (!win || win.innerWidth < PUSH_BREAKPOINT_PX) return;
+
+    const panelEdge = win.innerWidth - PANEL_WIDTH_PX;
+    for (const element of this.doc.body.querySelectorAll<HTMLElement>('*')) {
+      if (
+        element === this.host ||
+        this.host.contains(element) ||
+        this.shiftedFixedElements.has(element)
+      ) {
+        continue;
+      }
+      const style = win.getComputedStyle(element);
+      if (style.position !== 'fixed') continue;
+      const rect = element.getBoundingClientRect();
+      if (rect.width === 0 || rect.right <= panelEdge || rect.left >= win.innerWidth) continue;
+
+      this.shiftedFixedElements.set(element, {
+        right: element.style.right,
+        transform: element.style.transform,
+      });
+      if (style.right !== 'auto') {
+        element.style.right = `calc(${style.right} + ${PANEL_WIDTH_PX}px)`;
+      } else {
+        const transform = style.transform === 'none' ? '' : `${style.transform} `;
+        element.style.transform = `${transform}translateX(-${PANEL_WIDTH_PX}px)`;
+      }
     }
   }
 
@@ -212,6 +251,7 @@ export class SharedToolbar {
           this.render();
         }}
         announce={(m) => this.announce(m)}
+        notify={(m, kind) => this.notify(m, kind)}
       />,
       this.shadow.lastElementChild as Element,
     );
@@ -225,9 +265,10 @@ interface ViewProps {
   onClose(): void;
   onDismiss(id: number): void;
   announce(message: string): void;
+  notify(message: string, kind: Notice['kind']): void;
 }
 
-function ToolbarView({ state, actions, onToggle, onClose, onDismiss, announce }: ViewProps) {
+function ToolbarView({ state, actions, onToggle, onClose, onDismiss, announce, notify }: ViewProps) {
   const quickSwitches = state.modules.filter((m) => QUICK_SWITCH_MODULES.has(m.id));
   const groups = groupModules(state.modules);
   // If no quick switches are registered yet, expand More settings so the panel isn't empty.
@@ -292,6 +333,8 @@ function ToolbarView({ state, actions, onToggle, onClose, onDismiss, announce }:
                       settings={state.settings[m.id] ?? {}}
                       actions={actions}
                       announce={announce}
+                      notify={notify}
+                      idPrefix={`quick-${m.id}`}
                     />
                   );
                 })}
@@ -329,14 +372,20 @@ function ToolbarView({ state, actions, onToggle, onClose, onDismiss, announce }:
                                 settings={state.settings[m.id] ?? {}}
                                 actions={actions}
                                 announce={announce}
+                                notify={notify}
+                                idPrefix={`detail-${m.id}`}
                               />
                             ))}
                             <button
                               type="button"
                               class="iic-secondary"
                               onClick={async () => {
-                                await actions.resetModule(m.id);
-                                announce(`${m.title} reset to default`);
+                                await runToolbarAction(
+                                  () => actions.resetModule(m.id),
+                                  () => announce(`${m.title} reset to default`),
+                                  notify,
+                                  `Could not reset ${m.title}. Try again.`,
+                                );
                               }}
                             >
                               Reset this feature
@@ -352,7 +401,7 @@ function ToolbarView({ state, actions, onToggle, onClose, onDismiss, announce }:
           </div>
 
           <footer class="iic-footer">
-            <ResetAll actions={actions} announce={announce} />
+            <ResetAll actions={actions} announce={announce} notify={notify} />
           </footer>
         </section>
       )}
@@ -381,12 +430,14 @@ function Control(props: {
   settings: ModuleSettings;
   actions: ToolbarActions;
   announce(message: string): void;
+  notify(message: string, kind: Notice['kind']): void;
+  idPrefix: string;
 }) {
-  const { module, control, settings, actions, announce } = props;
+  const { module, control, settings, actions, announce, notify, idPrefix } = props;
 
   if (control.kind === 'toggle') {
     const pressed = settings[control.setting] === true;
-    const descId = control.description ? `${module.id}-${control.setting}-desc` : undefined;
+    const descId = control.description ? `${idPrefix}-${control.setting}-desc` : undefined;
     return (
       <div class="iic-control">
         <button
@@ -395,8 +446,12 @@ function Control(props: {
           aria-pressed={pressed}
           aria-describedby={descId}
           onClick={async () => {
-            await actions.setValue(module.id, control.setting, !pressed);
-            announce(`${control.label} ${pressed ? 'off' : 'on'}`);
+            await runToolbarAction(
+              () => actions.setValue(module.id, control.setting, !pressed),
+              () => announce(`${control.label} ${pressed ? 'off' : 'on'}`),
+              notify,
+              `Could not save ${control.label}. Try again.`,
+            );
           }}
         >
           <span>{control.label}</span>
@@ -424,6 +479,8 @@ function Control(props: {
         value={settings[control.setting]}
         actions={actions}
         announce={announce}
+        notify={notify}
+        idPrefix={idPrefix}
       />
     );
   }
@@ -439,6 +496,8 @@ function Control(props: {
         value={settings[control.setting]}
         actions={actions}
         announce={announce}
+        notify={notify}
+        idPrefix={idPrefix}
       />
     );
   }
@@ -450,7 +509,12 @@ function Control(props: {
           type="button"
           class="iic-secondary"
           onClick={async () => {
-            await actions.runAction?.(module.id, control.id);
+            await runToolbarAction(
+              () => actions.runAction?.(module.id, control.id) ?? Promise.resolve(),
+              undefined,
+              notify,
+              `Could not run ${control.label}. Try again.`,
+            );
           }}
         >
           {control.label}
@@ -469,12 +533,14 @@ function Slider(props: {
   value: SettingValue | undefined;
   actions: ToolbarActions;
   announce(message: string): void;
+  notify(message: string, kind: Notice['kind']): void;
+  idPrefix: string;
 }) {
-  const { module, control, descriptor, actions } = props;
+  const { module, control, descriptor, actions, notify, idPrefix } = props;
   const saved = typeof props.value === 'number' ? props.value : descriptor.default;
   const [local, setLocal] = useState(saved);
   useEffect(() => setLocal(saved), [saved]);
-  const id = `${module.id}-${control.setting}`;
+  const id = `${idPrefix}-${control.setting}`;
   return (
     <div class="iic-control">
       <label for={id}>{control.label}</label>
@@ -488,13 +554,15 @@ function Slider(props: {
           value={local}
           aria-valuetext={`${local}${control.unit ?? ''}`}
           onInput={(e) => setLocal(Number((e.currentTarget as HTMLInputElement).value))}
-          onChange={(e) =>
-            void actions.setValue(
-              module.id,
-              control.setting,
-              Number((e.currentTarget as HTMLInputElement).value),
-            )
-          }
+          onChange={(e) => {
+            const value = Number((e.currentTarget as HTMLInputElement).value);
+            void runToolbarAction(
+              () => actions.setValue(module.id, control.setting, value),
+              undefined,
+              notify,
+              `Could not save ${control.label}. Try again.`,
+            );
+          }}
         />
         <output for={id}>
           {local}
@@ -512,10 +580,12 @@ function SelectControl(props: {
   value: SettingValue | undefined;
   actions: ToolbarActions;
   announce(message: string): void;
+  notify(message: string, kind: Notice['kind']): void;
+  idPrefix: string;
 }) {
-  const { module, control, descriptor, actions, announce } = props;
+  const { module, control, descriptor, actions, announce, notify, idPrefix } = props;
   const current = typeof props.value === 'string' ? props.value : descriptor.default;
-  const id = `${module.id}-${control.setting}`;
+  const id = `${idPrefix}-${control.setting}`;
   return (
     <div class="iic-control">
       <label for={id}>{control.label}</label>
@@ -525,9 +595,13 @@ function SelectControl(props: {
         value={current}
         onChange={async (e) => {
           const next = (e.currentTarget as HTMLSelectElement).value;
-          await actions.setValue(module.id, control.setting, next);
           const opt = descriptor.options.find((o) => o.value === next);
-          announce(`${control.label}: ${opt?.label ?? next}`);
+          await runToolbarAction(
+            () => actions.setValue(module.id, control.setting, next),
+            () => announce(`${control.label}: ${opt?.label ?? next}`),
+            notify,
+            `Could not save ${control.label}. Try again.`,
+          );
         }}
       >
         {descriptor.options.map((opt) => (
@@ -540,7 +614,15 @@ function SelectControl(props: {
   );
 }
 
-function ResetAll({ actions, announce }: { actions: ToolbarActions; announce(m: string): void }) {
+function ResetAll({
+  actions,
+  announce,
+  notify,
+}: {
+  actions: ToolbarActions;
+  announce(m: string): void;
+  notify(message: string, kind: Notice['kind']): void;
+}) {
   const [confirming, setConfirming] = useState(false);
   const resetRef = useRef<HTMLButtonElement>(null);
   const cancelRef = useRef<HTMLButtonElement>(null);
@@ -584,9 +666,15 @@ function ResetAll({ actions, announce }: { actions: ToolbarActions; announce(m: 
           type="button"
           class="iic-danger"
           onClick={async () => {
-            await actions.resetAll();
-            announce('All settings reset to defaults');
-            finish();
+            await runToolbarAction(
+              () => actions.resetAll(),
+              () => {
+                announce('All settings reset to defaults');
+                finish();
+              },
+              notify,
+              'Could not reset all settings. Try again.',
+            );
           }}
         >
           Reset
@@ -597,6 +685,20 @@ function ResetAll({ actions, announce }: { actions: ToolbarActions; announce(m: 
       </div>
     </div>
   );
+}
+
+async function runToolbarAction(
+  action: () => Promise<void>,
+  onSuccess: (() => void) | undefined,
+  notify: (message: string, kind: Notice['kind']) => void,
+  failureMessage: string,
+): Promise<void> {
+  try {
+    await action();
+    onSuccess?.();
+  } catch {
+    notify(failureMessage, 'error');
+  }
 }
 
 function groupModules(modules: IicModule[]): [ModuleGroup, IicModule[]][] {

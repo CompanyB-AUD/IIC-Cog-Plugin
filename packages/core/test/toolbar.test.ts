@@ -94,6 +94,37 @@ describe('SharedToolbar (#14)', () => {
     expect(document.getElementById(HOST_ID)).toBeNull();
   });
 
+  it('moves overlapping fixed page elements and restores their inline styles', () => {
+    Object.defineProperty(window, 'innerWidth', { value: 1024, configurable: true });
+    const fixedHeader = document.createElement('header');
+    fixedHeader.style.position = 'fixed';
+    fixedHeader.style.right = '0px';
+    fixedHeader.style.transform = 'scale(1)';
+    fixedHeader.getBoundingClientRect = () => ({
+      left: 0,
+      right: 1024,
+      top: 0,
+      bottom: 60,
+      width: 1024,
+      height: 60,
+      x: 0,
+      y: 0,
+      toJSON: () => ({}),
+    });
+    document.body.append(fixedHeader);
+
+    const toolbar = new SharedToolbar(document, makeActions(), []);
+    cleanups.push(() => toolbar.destroy());
+    toolbar.open();
+
+    expect(fixedHeader.style.right).toContain('360px');
+    expect(fixedHeader.style.transform).toBe('scale(1)');
+
+    toolbar.close();
+    expect(fixedHeader.style.right).toBe('0px');
+    expect(fixedHeader.style.transform).toBe('scale(1)');
+  });
+
   it('closes on Escape inside panel, but ignores Escape on the host page', () => {
     const toolbar = new SharedToolbar(document, makeActions(), []);
     cleanups.push(() => toolbar.destroy());
@@ -194,6 +225,62 @@ describe('SharedToolbar (#14)', () => {
     const actionBtn = [...shadow.querySelectorAll('button')].find((b) => b.textContent === 'Check this page')!;
     actionBtn.click();
     expect(actions.runAction).toHaveBeenCalledWith('b.tools', 'scan');
+  });
+
+  it('uses unique description ids for quick-switch and detailed copies', async () => {
+    const module = makeTestModule({
+      id: 'b.reading-mode',
+      title: 'Reading mode',
+      group: 'focus',
+      settings: [{ key: 'enabled', type: 'boolean', default: false }],
+      controls: [
+        {
+          kind: 'toggle',
+          setting: 'enabled',
+          label: 'Reading mode',
+          description: 'Simplify the page.',
+        },
+      ],
+    });
+    const toolbar = new SharedToolbar(document, makeActions(), [module]);
+    cleanups.push(() => toolbar.destroy());
+    toolbar.open();
+
+    const shadow = document.getElementById(HOST_ID)!.shadowRoot!;
+    shadow.querySelector<HTMLButtonElement>('button.iic-disclosure-btn')!.click();
+    await flush();
+
+    const descriptionIds = [...shadow.querySelectorAll<HTMLElement>('.iic-hint')].map(
+      (element) => element.id,
+    );
+    expect(descriptionIds).toHaveLength(2);
+    expect(new Set(descriptionIds).size).toBe(2);
+    for (const button of shadow.querySelectorAll<HTMLButtonElement>('button[aria-describedby]')) {
+      expect(shadow.getElementById(button.getAttribute('aria-describedby')!)).not.toBeNull();
+    }
+  });
+
+  it('shows an error notice and does not announce success when a setting save fails', async () => {
+    const actions = makeActions({
+      setValue: vi.fn(async () => Promise.reject(new Error('storage failed'))),
+    });
+    const module = makeTestModule({
+      id: 'b.reading-mode',
+      title: 'Reading mode',
+      group: 'focus',
+      settings: [{ key: 'enabled', type: 'boolean', default: false }],
+      controls: [{ kind: 'toggle', setting: 'enabled', label: 'Reading mode' }],
+    });
+    const toolbar = new SharedToolbar(document, actions, [module]);
+    cleanups.push(() => toolbar.destroy());
+    toolbar.open();
+
+    const shadow = document.getElementById(HOST_ID)!.shadowRoot!;
+    shadow.querySelector<HTMLButtonElement>('button.iic-toggle')!.click();
+    await flush();
+
+    expect(shadow.textContent).toContain('Could not save Reading mode. Try again.');
+    expect(shadow.querySelector('[role="status"]')?.textContent).toBe('');
   });
 });
 
