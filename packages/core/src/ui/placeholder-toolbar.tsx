@@ -142,6 +142,7 @@ export class PlaceholderToolbar {
           this.render();
         }}
         announce={(m) => this.announce(m)}
+        notify={(m, kind) => this.notify(m, kind)}
       />,
       this.shadow.lastElementChild as Element,
     );
@@ -155,9 +156,10 @@ interface ViewProps {
   onClose(): void;
   onDismiss(id: number): void;
   announce(message: string): void;
+  notify(message: string, kind: Notice['kind']): void;
 }
 
-function ToolbarView({ state, actions, onToggle, onClose, onDismiss, announce }: ViewProps) {
+function ToolbarView({ state, actions, onToggle, onClose, onDismiss, announce, notify }: ViewProps) {
   const groups = groupModules(state.modules);
   return (
     <div class="iic-root">
@@ -213,9 +215,15 @@ function ToolbarView({ state, actions, onToggle, onClose, onDismiss, announce }:
                   <button
                     type="button"
                     class="iic-secondary"
-                    onClick={async () => {
-                      await actions.resetModule(m.id);
-                      announce(`${m.title} reset to default`);
+                    onClick={() => {
+                      const message = `${m.title} reset to default`;
+                      void actions.resetModule(m.id).then(
+                        () => {
+                          announce(message);
+                          notify(message, 'info');
+                        },
+                        () => notify('Could not reset this feature. Try again.', 'error'),
+                      );
                     }}
                   >
                     Reset this feature
@@ -225,7 +233,7 @@ function ToolbarView({ state, actions, onToggle, onClose, onDismiss, announce }:
             </div>
           ))}
 
-          <ResetAll actions={actions} announce={announce} />
+          <ResetAll actions={actions} announce={announce} notify={notify} />
         </section>
       )}
       <button
@@ -298,13 +306,40 @@ function Slider(props: {
   const { module, control, descriptor, actions } = props;
   const saved = typeof props.value === 'number' ? props.value : descriptor.default;
   const [local, setLocal] = useState(saved);
-  useEffect(() => setLocal(saved), [saved]);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const frame = useRef<number | null>(null);
+  const queued = useRef<number | null>(null);
+  const dragged = useRef(false);
+  useEffect(() => {
+    const input = inputRef.current;
+    const root = input?.getRootNode();
+    if (root instanceof ShadowRoot && root.activeElement === input) return;
+    setLocal(saved);
+  }, [saved]);
+  useEffect(() => () => {
+    if (frame.current !== null) cancelAnimationFrame(frame.current);
+  }, []);
   const id = `${module.id}-${control.setting}`;
+  const snap = (raw: number) => {
+    const step = descriptor.step ?? 1;
+    const steps = Math.round((raw - descriptor.min) / step);
+    return Number((descriptor.min + steps * step).toPrecision(12));
+  };
+  const flush = () => {
+    if (frame.current !== null) {
+      cancelAnimationFrame(frame.current);
+      frame.current = null;
+    }
+    const value = queued.current;
+    queued.current = null;
+    if (value !== null) void actions.setValue(module.id, control.setting, value);
+  };
   return (
     <div class="iic-control">
       <label for={id}>{control.label}</label>
       <div class="iic-slider">
         <input
+          ref={inputRef}
           id={id}
           type="range"
           min={descriptor.min}
@@ -312,8 +347,24 @@ function Slider(props: {
           step={descriptor.step ?? 1}
           value={local}
           aria-valuetext={`${local}${control.unit ?? ''}`}
-          onInput={(e) => setLocal(Number((e.currentTarget as HTMLInputElement).value))}
-          onChange={(e) => void actions.setValue(module.id, control.setting, Number((e.currentTarget as HTMLInputElement).value))}
+          onInput={(e) => {
+            const value = snap(Number((e.currentTarget as HTMLInputElement).value));
+            dragged.current = true;
+            setLocal(value);
+            queued.current = value;
+            if (frame.current !== null) return;
+            frame.current = requestAnimationFrame(() => {
+              frame.current = null;
+              const next = queued.current;
+              queued.current = null;
+              if (next !== null) void actions.setValue(module.id, control.setting, next);
+            });
+          }}
+          onBlur={() => {
+            flush();
+            if (!dragged.current) setLocal(saved);
+            dragged.current = false;
+          }}
         />
         <output for={id}>
           {local}
@@ -324,7 +375,7 @@ function Slider(props: {
   );
 }
 
-function ResetAll({ actions, announce }: { actions: ToolbarActions; announce(m: string): void }) {
+function ResetAll({ actions, announce, notify }: { actions: ToolbarActions; announce(m: string): void; notify(m: string, kind: Notice['kind']): void }) {
   const [confirming, setConfirming] = useState(false);
   const resetRef = useRef<HTMLButtonElement>(null);
   const confirmRef = useRef<HTMLButtonElement>(null);
@@ -351,10 +402,15 @@ function ResetAll({ actions, announce }: { actions: ToolbarActions; announce(m: 
         type="button"
         ref={confirmRef}
         class="iic-danger"
-        onClick={async () => {
-          await actions.resetAll();
-          announce('All settings reset to defaults');
-          finish();
+        onClick={() => {
+          void actions.resetAll().then(
+            () => {
+              announce('All settings reset to defaults');
+              notify('All settings reset to defaults', 'info');
+              finish();
+            },
+            () => notify('Could not reset settings. Try again.', 'error'),
+          );
         }}
       >
         Yes, reset everything
