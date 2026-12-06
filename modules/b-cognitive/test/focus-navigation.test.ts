@@ -83,10 +83,16 @@ describe('isTypingTarget', () => {
   it.each([
     ['text input', '<input type="text">'],
     ['search input', '<input type="search">'],
+    ['range input', '<input type="range">'],
+    ['radio input', '<input type="radio">'],
+    ['number input', '<input type="number">'],
+    ['color input', '<input type="color">'],
     ['textarea', '<textarea></textarea>'],
     ['select', '<select><option>a</option></select>'],
     ['contenteditable', '<div contenteditable="true"></div>'],
     ['ARIA textbox', '<div role="textbox" tabindex="0"></div>'],
+    ['ARIA slider', '<div role="slider" tabindex="0"></div>'],
+    ['ARIA radio', '<div role="radio" tabindex="0"></div>'],
   ])('is true for %s', (_name, html) => {
     expect(isTypingTarget(make(html))).toBe(true);
   });
@@ -97,7 +103,6 @@ describe('isTypingTarget', () => {
   it.each([
     ['paragraph', '<p>text</p>'],
     ['button', '<button>go</button>'],
-    ['checkbox', '<input type="checkbox">'],
     ['link', '<a href="#">x</a>'],
   ])('is false for %s', (_name, html) => {
     expect(isTypingTarget(make(html))).toBe(false);
@@ -127,6 +132,12 @@ describe('matchSpotlightKey', () => {
   it('does nothing while the user is typing (AGENTS.md)', () => {
     document.body.innerHTML = '<input id="f">';
     expect(matchSpotlightKey(key({ target: document.getElementById('f') }))).toBeNull();
+  });
+  it('does not steal modified arrows from native or ARIA controls that use arrow keys', () => {
+    for (const html of ['<input type="range">', '<input type="radio">', '<div role="slider" tabindex="0"></div>']) {
+      document.body.innerHTML = html;
+      expect(matchSpotlightKey(key({ target: document.body.firstElementChild }))).toBeNull();
+    }
   });
   it('does nothing if something else already handled the key, or during IME composition', () => {
     expect(matchSpotlightKey(key({ defaultPrevented: true }))).toBeNull();

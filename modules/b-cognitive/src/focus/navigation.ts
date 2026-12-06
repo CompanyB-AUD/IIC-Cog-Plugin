@@ -53,8 +53,8 @@ export function firstVisibleIndex(count: number, bottomOf: (index: number) => nu
   return answer;
 }
 
-/** Input types where typing does NOT enter text, so arrow keys are not "typing". */
-const NON_TEXT_INPUT = new Set(['checkbox', 'radio', 'button', 'submit', 'reset', 'image', 'file', 'range', 'color']);
+/** Input types that do not consume arrow keys for editing or selection. */
+const ARROW_SAFE_INPUT = new Set(['button', 'submit', 'reset', 'image', 'hidden']);
 
 /**
  * Is this event target a place where the user types (or uses arrow keys for something
@@ -69,7 +69,7 @@ export function isTypingTarget(target: EventTarget | null): boolean {
   if (!el || typeof el.closest !== 'function') return false;
 
   const input = el.closest('input');
-  if (input) return !NON_TEXT_INPUT.has((input.getAttribute('type') ?? 'text').toLowerCase());
+  if (input) return !ARROW_SAFE_INPUT.has((input.getAttribute('type') ?? 'text').toLowerCase());
 
   return (
     el.closest(
@@ -82,6 +82,14 @@ export function isTypingTarget(target: EventTarget | null): boolean {
         '[role="textbox"]',
         '[role="searchbox"]',
         '[role="combobox"]',
+        '[role="slider"]',
+        '[role="spinbutton"]',
+        '[role="radio"]',
+        '[role="listbox"]',
+        '[role="menu"]',
+        '[role="tablist"]',
+        '[role="tree"]',
+        '[role="grid"]',
       ].join(', '),
     ) !== null
   );
