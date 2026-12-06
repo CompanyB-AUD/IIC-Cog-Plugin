@@ -142,7 +142,7 @@ Constraints the wireframes already follow (from AC-E1.2, ADR D8 and AGENTS.md; n
 - `Alt+Shift+A` (rebindable) and the launcher both open and close the toolbar. Closing returns focus to the element that had it before.
 - Escape closes the toolbar. It is a non-modal panel, so focus is never trapped.
 - No single-character shortcuts. No key handling while the user types in a field or editable region.
-- Tab order follows the visual order: header → notices → presets → quick switches → More settings → footer.
+- Tab order follows the visual order: header → notices → section/progress strip (when present) → presets → quick switches → More settings → footer.
 - Real buttons, checkboxes, sliders (`input type="range"`) and `details`/`summary` or `button[aria-expanded]` disclosures. No custom widgets where a native one works.
 
 ### 7.1 Open, close, and focus return
