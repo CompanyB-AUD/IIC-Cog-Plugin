@@ -43,7 +43,7 @@ Before we build more, we want to check that we understand how students study and
 
 - Taking part is **completely voluntary**.
 - You can **skip any question**, or **stop at any time**, without giving a reason. Nothing bad happens if you do, and it has no effect on your grades or your relationship with anyone on the team.
-- Until our findings are published (around 4 December 2026), you can ask us to remove your notes. Contact the interviewer: *[interviewer's preferred contact, filled in before interviews]*.
+- Until our findings are published (planned for 17 December 2026, at least seven days after the final interview), you can ask us to remove your notes. Contact the interviewer: *[interviewer's preferred contact, filled in before interviews]*.
 
 ## Questions
 

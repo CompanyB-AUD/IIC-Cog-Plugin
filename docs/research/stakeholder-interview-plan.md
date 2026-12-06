@@ -8,7 +8,7 @@ Status: **Draft plan. No interviews have been run, and nothing here is a finding
 | Epic | #8 Accessibility, quality and evaluation |
 | Lead | Prince (pmireku), UI/UX |
 | Reviewer | Chelsea Owusu-Pokuaah |
-| Sprint | Sprint 1 (now overdue). Proposed: run in Sprint 3, before the #44 pilot on 4 December 2026 |
+| Sprint | Sprint 1 (overdue). Revised: ethics/recruitment on 7 December, interviews on 8–10 December, and findings handoff on 11 December 2026 |
 | Materials | [Question set](stakeholder-interview-questions.md) · [Consent sheet](stakeholder-interview-consent.md) · [Findings template](stakeholder-findings-template.md) |
 | Checks | The [personas](https://github.com/CompanyB-AUD/IIC-Cog-Plugin/blob/sprint-1/docs/sprint-1/02-personas.md) and [stakeholders and barriers](https://github.com/CompanyB-AUD/IIC-Cog-Plugin/blob/sprint-1/docs/sprint-1/01-stakeholders-and-barriers.md) (Sprint 1 docs, on the `sprint-1` branch) |
 | Feeds | #44 usability evaluation (depends on #11), the #12 wireframe hypotheses, #20 presets, #29 reading ruler |
@@ -135,16 +135,16 @@ The rules below match the #44 plan, so participants get the same promises in bot
 
 ## 6. Roles and schedule
 
-All dates are **proposed**, to confirm with the team. #11 was planned for Sprint 1, so it is already late.
+These revised dates replace the missed 30 November–4 December schedule. #11 was planned for Sprint 1, so the delay and any remaining shortfall must be recorded in the findings.
 
 | Date (2026) | Activity | Who |
 |---|---|---|
-| 30 Nov | Share this plan at the check-in. Ask the course lecturer the ethics question (for #11 and #44). Send invitations. | Prince |
-| 30 Nov | Set up the private notes folder (shared with #44, E4). | Prince, Chelsea |
-| 1 Dec | Pilot one interview with a team member who hasn't worked on the personas. Fix unclear questions. Pilot notes aren't counted. | Prince + note-taker |
-| 1–3 Dec | Run the interviews, once the ethics answer is recorded. | Prince + note-taker |
-| 3 Dec | Analyse (section 7). Write the findings report. Propose persona changes. | Prince + note-taker |
-| 4 Dec | Hand the findings to Chelsea before the #44 pilot. | Prince |
+| 7 Dec | Record that the original checkpoint was missed. Share the revised plan, ask the course lecturer the ethics question for #11 and #44, and send invitations only after the answer permits the study. | Prince |
+| 7 Dec | Set up the private notes folder (shared with #44, E4). | Prince, Chelsea |
+| 8 Dec | Pilot one interview with a team member who hasn't worked on the personas. Fix unclear questions. Pilot notes aren't counted. | Prince + note-taker |
+| 8–10 Dec | Run the interviews, once the ethics answer is recorded. | Prince + note-taker |
+| 11 Dec | Analyse the interviews, review the anonymised findings, propose persona changes, and hand the findings to Chelsea before #44 participant sessions begin. | Prince + note-taker + reviewer |
+| 17 Dec | Publish the reviewed findings. Participants may request removal of their notes until publication, giving the final interview at least seven days. | Prince |
 
 **If the ethics answer or volunteers don't arrive in time:** run what is possible, record the shortfall in #11, and tell #44 which assumptions are still unchecked. Don't fill gaps with the team's own views and call them findings.
 
@@ -172,7 +172,7 @@ Done by the interviewer and note-taker together, within a day of the last interv
 
 | # | Question | Proposal | Decided by |
 |---|---|---|---|
-| Q1 | Does Ashesi need an ethics review for these interviews? | Ask the course lecturer on 30 Nov, together with #44's E1. Block interviews until answered. | Course lecturer |
+| Q1 | Does Ashesi need an ethics review for these interviews? | Ask the course lecturer on 7 Dec, together with #44's E1. Block interviews until the answer is recorded. | Course lecturer |
 | Q2 | The personas and barriers docs live on the `sprint-1` branch, not `main` or `team/ui-ux`. Where do the updated versions go? | Copy them into `docs/research/` on `team/ui-ux` with the changes, and link back to the Sprint 1 originals. | Team, at the check-in |
 | Q3 | Can we reach a student support staff member (I05)? | Try. If not, run 4 interviews and record the gap. | Prince |
 | Q4 | Should Company A take part, since P2 also needs their text-to-speech? | Share the findings with Company A through the weekly joint meeting. Don't add their questions without asking them. | Team + Company A (#10) |
