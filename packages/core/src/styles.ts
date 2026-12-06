@@ -1,9 +1,6 @@
 import type { ModuleOwner, StyleToken } from './contract';
 
-/**
- * Token ownership from ADR 0001, D6 (proposed). Font family is still open; until
- * #10 decides, only the core may set it.
- */
+/** Who may set each token. Company A has not agreed this yet (ADR 0001, D6). */
 export const TOKEN_OWNERS: Record<StyleToken, ModuleOwner> = {
   '--iic-font-scale': 'A',
   '--iic-fg': 'A',
@@ -17,7 +14,7 @@ export const TOKEN_OWNERS: Record<StyleToken, ModuleOwner> = {
   '--iic-max-line-length': 'B',
   '--iic-motion': 'B',
   '--iic-focus-ring': 'core',
-  '--iic-font-family': 'core',
+  '--iic-font-family': 'B',
 };
 
 const STYLE_ATTR = 'data-iic-style';
