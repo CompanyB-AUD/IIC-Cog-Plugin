@@ -25,15 +25,17 @@
  * tested without a browser layout engine.
  */
 
+import { blocksIn, READING_ANCHOR, READING_BLOCKS } from '@iic/core';
+
 /** Attribute written onto blocks of the CLONE only. Its value is the block's number. */
-export const ANCHOR_ATTR = 'data-iic-anchor';
+export const ANCHOR_ATTR = READING_ANCHOR;
 
 /**
  * Elements that count as a "block". Chosen to be the things a reader's place can sit in.
  * Deliberately NOT included: div/span (layout wrappers, change between views) and img
  * (an image is normally inside a figure or paragraph that already counts).
  */
-export const BLOCK_SELECTOR = 'h1, h2, h3, h4, h5, h6, p, li, blockquote, pre, table, figure';
+export const BLOCK_SELECTOR = READING_BLOCKS;
 
 /**
  * The plugin's own UI must never be treated as page content:
@@ -48,7 +50,8 @@ export const PLUGIN_UI_SELECTOR = '[id^="iic-"], [data-iic-reading-view]';
  * lists have the same length and the same order, so index i matches in both.
  */
 export function collectBlocks(root: Document | Element): Element[] {
-  return Array.from(root.querySelectorAll(BLOCK_SELECTOR)).filter((el) => !el.closest(PLUGIN_UI_SELECTOR));
+  const scope = root.nodeType === 9 ? (root as Document).documentElement : (root as Element);
+  return blocksIn(scope);
 }
 
 /** The vertical extent of an element on screen, in pixels from the top of the viewport. */

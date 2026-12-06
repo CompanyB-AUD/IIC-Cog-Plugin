@@ -21,9 +21,9 @@
  *      └──enable──▶ fallback   (only the hide-distractions rules)
  *    reading/fallback ──disable or teardown──▶ off
  *
- * STATUS OF INTEGRATION (be honest in reviews): written against the PROPOSED contract
- * (ADR 0001, not yet agreed with Company A). Position keeping here is this module's own
- * (anchors.ts); it does not yet use ctx.position.preserve, which is a placeholder until #19.
+ * STATUS OF INTEGRATION: consumes the shared Core contract and block numbering promoted
+ * through #62/#69. Reading-view transitions publish `view:changed` so chunking, progress,
+ * and other modules follow the active readable content.
  */
 import { defineModule, type ModuleContext, type ModuleSettings } from '@iic/core';
 import { PLUGIN_UI_SELECTOR } from './anchors';
@@ -81,6 +81,7 @@ export function createReadingMode(doc?: Document) {
       d.body.append(view);
       c.style.addRules(RULES_READING, READING_VIEW_CSS);
       state = { kind: 'reading', view, originalBlocks: result.originalBlocks, savedScrollY, previousFocus };
+      c.bus.emit('view:changed', { root: view });
 
       // Land the reader on the same paragraph in the new view; top of page if unknown.
       const landed = topIndex !== null && scrollViewToAnchor(view, topIndex);
@@ -96,6 +97,7 @@ export function createReadingMode(doc?: Document) {
     } catch (err) {
       view.remove();
       c.style.removeRules(RULES_READING);
+      c.bus.emit('view:changed', { root: null });
       state = { kind: 'off' };
       throw err; // let the registry show its standard "couldn't run" notice
     }
@@ -125,6 +127,7 @@ export function createReadingMode(doc?: Document) {
       const focusWasInView = previous.view.contains(d.activeElement);
       previous.view.remove();
       c?.style.removeRules(RULES_READING);
+      c?.bus.emit('view:changed', { root: null });
 
       // Original is visible again: scroll to the block with the same number (AC-E4.5).
       // If the page replaced that element meanwhile, fall back to where we were before.
