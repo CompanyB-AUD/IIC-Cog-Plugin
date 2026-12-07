@@ -7,7 +7,7 @@ import {
   type ModuleSettings,
 } from '@iic/core';
 import { lineSpacingStub } from '@iic/core/stubs/line-spacing-stub';
-import { PlaceholderToolbar } from '@iic/core/ui/placeholder-toolbar';
+import { SharedToolbar } from '@iic/core/ui/toolbar';
 import { isExtensionMessage } from './messages';
 
 /**
@@ -35,17 +35,18 @@ async function boot(): Promise<void> {
   if (!doc.enabledGlobally || doc.disabledSites.includes(location.hostname)) return;
 
   const styles = new StyleService(document);
-  let toolbar: PlaceholderToolbar | null = null;
+  let toolbar: SharedToolbar | null = null;
   const registry = new ModuleRegistry(prefs, styles, {
     notify: (message, kind) => toolbar?.notify(message, kind),
     announce: (message) => toolbar?.announce(message),
   });
   for (const m of MODULES) registry.register(m);
 
-  toolbar = new PlaceholderToolbar(document, {
+  toolbar = new SharedToolbar(document, {
     setValue: (id, key, value) => prefs.setValue(id, key, value),
     resetModule: (id) => prefs.resetModule(id),
     resetAll: () => prefs.resetAll(),
+    runAction: (id, actionId) => registry.runAction(id, actionId),
   }, registry.list());
 
   const settingsSnapshot = (): Record<string, ModuleSettings> =>

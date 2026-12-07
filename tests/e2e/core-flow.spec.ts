@@ -50,16 +50,17 @@ test('install → open toolbar → change setting → save → restart → reset
   // 1. Installed extension shows its launcher on the demo page (AC-E1.1).
   let context = await launch();
   let { page, errors } = await openDemo(context);
-  const launcher = page.getByRole('button', { name: 'Reading tools' });
+  const launcher = page.getByRole('button', { name: 'Reading tools', exact: true });
   await expect(launcher).toBeVisible({ timeout: 1_000 });
   expect(await lineHeight(page)).toBe(BASE_LINE_HEIGHT);
 
-  // 2. Open the toolbar; focus moves into it.
+  // 2. Open the toolbar; focus moves into it and page is pushed aside.
   await launcher.click();
   await expect(launcher).toHaveAttribute('aria-expanded', 'true');
   const panel = page.getByRole('region', { name: 'Reading tools' });
   await expect(panel).toBeVisible();
-  await expect(panel.getByRole('button', { name: 'Close' })).toBeFocused();
+  await expect(panel.getByRole('button', { name: 'Close reading tools' })).toBeFocused();
+  await expect.poll(() => page.evaluate(() => document.documentElement.style.marginRight)).toBe('360px');
 
   // 3. Change settings with mouse and keyboard; the page updates.
   const toggle = panel.getByRole('button', { name: 'Wider line spacing' });
@@ -71,10 +72,11 @@ test('install → open toolbar → change setting → save → restart → reset
   for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowRight');
   await expect.poll(() => lineHeight(page)).toBe('35.2px'); // 16px × 2.2
 
-  // 4. Escape closes the toolbar and returns focus to the launcher (AC-E1.2).
+  // 4. Escape closes the toolbar, restores page margin, and returns focus to the launcher (AC-E1.2).
   await page.keyboard.press('Escape');
   await expect(panel).toBeHidden();
   await expect(launcher).toBeFocused();
+  await expect.poll(() => page.evaluate(() => document.documentElement.style.marginRight)).toBe('');
 
   // 5. Saved: survives a reload…
   await page.reload();
@@ -92,11 +94,12 @@ test('install → open toolbar → change setting → save → restart → reset
   await expect.poll(() => lineHeight(page)).toBe('35.2px');
 
   // 6. Reset all, confirmed inside the toolbar rather than with confirm() (AC-E2.2).
-  await page.getByRole('button', { name: 'Reading tools' }).click();
+  await page.getByRole('button', { name: 'Reading tools', exact: true }).click();
   const panel2 = page.getByRole('region', { name: 'Reading tools' });
   await panel2.getByRole('button', { name: 'Reset all settings' }).click();
-  const confirm = panel2.getByRole('button', { name: 'Yes, reset everything' });
-  await expect(confirm).toBeFocused();
+  const cancel = panel2.getByRole('button', { name: 'Cancel' });
+  await expect(cancel).toBeFocused();
+  const confirm = panel2.getByRole('button', { name: 'Reset', exact: true });
   await confirm.click();
   await expect(panel2.getByRole('button', { name: 'Reset all settings' })).toBeFocused();
 
@@ -114,7 +117,7 @@ test('install → open toolbar → change setting → save → restart → reset
 test('typing in a page field is never intercepted by the toolbar', async () => {
   const context = await launch();
   const { page } = await openDemo(context);
-  await page.getByRole('button', { name: 'Reading tools' }).click();
+  await page.getByRole('button', { name: 'Reading tools', exact: true }).click();
   await page.locator('#notes').click();
   await page.keyboard.type('Escape key test');
   await page.keyboard.press('Escape');
