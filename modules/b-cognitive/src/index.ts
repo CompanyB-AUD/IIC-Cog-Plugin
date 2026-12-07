@@ -2,3 +2,4 @@
 export { readingMode, createReadingMode } from './reading-mode/reading-mode';
 export { chunking, createChunking } from './chunking';
 export { focusModes, createFocusModes } from './focus';
+export { pageCheck, createPageCheck } from './barriers';
