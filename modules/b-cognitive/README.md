@@ -1,6 +1,6 @@
 # @iic/b-cognitive — Company B cognitive-accessibility module
 
-Status: **#25 reading mode** and **#30 reading sections** are integrated with the shared Core contract. #27 (hide distractions / focus spotlight) and #32 (step checklists) remain follow-up work.
+Status: **#25 reading mode**, **#30 reading sections**, and **#27 focus aids** are integrated with the shared Core contract. #32 (step checklists) remains follow-up work.
 
 Written against the PROPOSED module contract (ADR 0001, PR #57). Company A has not agreed it yet.
 
@@ -30,7 +30,7 @@ The feature uses Core's `blocksIn()` numbering and follows `view:changed`, so it
 
 ## Evidence so far
 
-128 tests pass across the integrated branch. Coverage includes Reading Mode's anchors, sanitiser/XSS, restoration and failure cleanup, plus section planning, labels, word counts, list/nested-block boundaries, previous/next movement, extension registration, view changes and teardown.
+208 tests pass across the integrated branch. Coverage includes Reading Mode's anchors, sanitiser/XSS, restoration and failure cleanup; section planning, navigation and teardown; and focus-mode keyboard guards, dynamic content, view changes and cleanup.
 
 ## NOT verified
 

@@ -17,9 +17,10 @@
  *
  * STATUS OF THE CONTRACT: still "Proposed" (ADR 0001, Company A has not agreed). This module
  * uses only what the contract on team/feature-implementation already offers:
- * `style.addRules/removeRules`, `position.preserve`, `detect.mainContent`, `announce`, `notify`.
+ * `style.addRules/removeRules`, `position.preserve`, `detect.contentRoot`, `view:changed`,
+ * `announce`, and `notify`.
  */
-import { defineModule, type ModuleContext, type ModuleSettings } from '@iic/core';
+import { API_VERSION, defineModule, type ModuleContext, type ModuleSettings } from '@iic/core';
 import { createSpotlight, type Spotlight } from './spotlight';
 import { HIDE_DISTRACTIONS_CSS, RULES_HIDE_DISTRACTIONS, RULES_SPOTLIGHT } from './styles';
 
@@ -35,13 +36,33 @@ export function createFocusModes(doc?: Document) {
 
   let ctx: ModuleContext | null = null;
   let spotlight: Spotlight | null = null;
+  let spotlightRequested = false;
+  let stopViewListener: (() => void) | null = null;
   /** So the "couldn't find text" notice appears once, not on every later setting change. */
   let unavailableNoticeShown = false;
+
+  function startSpotlight(): void {
+    const c = ctx;
+    const s = spotlight;
+    if (!c || !s) return;
+    if (s.start()) {
+      unavailableNoticeShown = false;
+    } else if (!unavailableNoticeShown) {
+      unavailableNoticeShown = true;
+      c.notify(SPOTLIGHT_UNAVAILABLE, 'warning');
+    }
+  }
+
+  function followActiveView(): void {
+    if (!spotlightRequested) return;
+    spotlight?.stop();
+    startSpotlight();
+  }
 
   return defineModule({
     id: 'b.focus',
     owner: 'B',
-    apiVersion: 1,
+    apiVersion: API_VERSION,
     // Says what the feature does, never who it is for (AC-E2.4).
     title: 'Focus aids',
     group: 'focus',
@@ -67,13 +88,15 @@ export function createFocusModes(doc?: Document) {
 
     init(context) {
       ctx = context;
+      stopViewListener?.();
       spotlight = createSpotlight({
         doc: getDoc(),
-        getRoot: () => context.detect.mainContent(),
+        getRoot: () => context.detect.contentRoot(),
         announce: (message) => context.announce(message, 'polite'),
         addRules: (css) => context.style.addRules(RULES_SPOTLIGHT, css),
         removeRules: () => context.style.removeRules(RULES_SPOTLIGHT),
       });
+      stopViewListener = context.bus.on('view:changed', followActiveView);
     },
 
     async apply(settings: ModuleSettings) {
@@ -83,6 +106,7 @@ export function createFocusModes(doc?: Document) {
 
       const wantHide = settings.hideDistractions === true;
       const wantSpotlight = settings.spotlight === true;
+      spotlightRequested = wantSpotlight;
 
       // Everything goes through the core's position service (#19). Dimming does not move
       // anything, so today this changes nothing; it keeps the reader's place safe if the
@@ -92,11 +116,7 @@ export function createFocusModes(doc?: Document) {
         else c.style.removeRules(RULES_HIDE_DISTRACTIONS);
 
         if (wantSpotlight) {
-          if (!s.start() && !unavailableNoticeShown) {
-            // Not an error: some pages have no readable text. Say so once, stay off.
-            unavailableNoticeShown = true;
-            c.notify(SPOTLIGHT_UNAVAILABLE, 'warning');
-          }
+          startSpotlight();
         } else {
           s.stop();
           unavailableNoticeShown = false;
@@ -105,6 +125,9 @@ export function createFocusModes(doc?: Document) {
     },
 
     teardown() {
+      spotlightRequested = false;
+      stopViewListener?.();
+      stopViewListener = null;
       spotlight?.stop();
       ctx?.style.removeRules(RULES_HIDE_DISTRACTIONS);
       spotlight = null;
@@ -114,5 +137,5 @@ export function createFocusModes(doc?: Document) {
   });
 }
 
-/** The instance the extension registers (see extension/src/modules.ts once Core adds it). */
+/** The instance registered by the extension. */
 export const focusModes = createFocusModes();

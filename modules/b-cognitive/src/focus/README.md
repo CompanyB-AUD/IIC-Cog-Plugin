@@ -69,9 +69,9 @@ and undoing it is removing one rule. The price is contrast, described below.
   not reading) but it is a real trade-off and has had no user testing yet.
 - **Company A contrast settings.** Dimming is not yet coordinated with Company A's contrast mode
   (`--iic-contrast-mode`). Needs a decision in #10/#24.
-- **Reading area.** The spotlight works inside `ctx.detect.mainContent()` (`main`, `[role=main]`,
-  `article`). It does not yet follow the reading view from #25 (needs `contentRoot()` from #62).
-  A page with no such area, or no text blocks in it, gets a notice and the spotlight stays off.
+- **Reading area.** The spotlight works inside `ctx.detect.contentRoot()` and follows
+  `view:changed`, so it moves between the page's main reading and Reading Mode. A page with no
+  such area, or no text blocks in it, gets a notice and the spotlight stays off.
 - **Single-page apps** that replace the reading area while the spotlight is on will lose the root
   marker. Turn the spotlight off and on again. Not handled automatically.
 - **What is dimmed.** Text blocks only. Images, video, tables as a whole and form controls are not
@@ -80,5 +80,5 @@ and undoing it is removing one rule. The price is contrast, described below.
   against NVDA, JAWS or common LMS shortcuts (ADR 0001 D8 asks for that check).
 - **`:has()`.** The spotlight rule needs `:has()` (Chrome 105+). Other Chromium browsers older than
   that get no spotlight dimming.
-- **Duplicated selectors.** The distraction selectors mirror the minimal fallback in reading mode
-  (#25, PR #59). After #59 merges, #25 should import them from here (follow-up).
+- **Duplicated selectors.** The distraction selectors mirror the minimal fallback in Reading Mode.
+  Consolidating those selectors is follow-up work; changing them here must be checked against both modes.

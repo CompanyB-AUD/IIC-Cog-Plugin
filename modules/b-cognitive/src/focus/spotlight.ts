@@ -23,7 +23,7 @@ const SCROLL_FOLLOW_DELAY_MS = 100;
 /** Everything the controller needs from the outside. Injected so tests stay simple. */
 export interface SpotlightDeps {
   doc: Document;
-  /** The reading area to work inside (today `ctx.detect.mainContent()`). */
+  /** The active reading area, including a Reading Mode view when one is open. */
   getRoot(): Element | null;
   /** Tell screen reader users where the spotlight is. */
   announce(message: string): void;

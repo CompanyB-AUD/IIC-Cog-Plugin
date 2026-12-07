@@ -419,6 +419,55 @@ describe('both features together', () => {
   });
 });
 
+describe('Reading Mode integration', () => {
+  it('moves an active spotlight to the current contentRoot on view:changed', async () => {
+    let root: Element | null = document.querySelector('main');
+    const listeners: { viewChanged?: () => void } = {};
+    const addRules = vi.fn();
+    const removeRules = vi.fn();
+    const ctx = {
+      prefs: { get: () => ({}), set: async () => {} },
+      bus: {
+        on: (event: string, fn: () => void) => {
+          if (event === 'view:changed') listeners.viewChanged = fn;
+          return () => {
+            delete listeners.viewChanged;
+          };
+        },
+        emit: () => {},
+      },
+      style: { setToken: vi.fn(), addRules, removeRules },
+      position: { preserve: async <T,>(change: () => T | Promise<T>) => change() },
+      announce: vi.fn(),
+      detect: {
+        mainContent: () => document.querySelector('main'),
+        contentRoot: () => root,
+        headings: () => [],
+        media: () => [],
+        images: () => [],
+      },
+      notify: vi.fn(),
+      log: console,
+    } as unknown as ModuleContext;
+    const mod = createFocusModes(document);
+    await mod.init(ctx);
+    await mod.apply({ hideDistractions: false, spotlight: true });
+    expect(document.querySelector('main')?.hasAttribute('data-iic-spotlight-root')).toBe(true);
+
+    const view = document.createElement('article');
+    view.setAttribute('data-iic-reading-view', '');
+    view.innerHTML = '<h1>Clean view</h1><p>Reading text.</p>';
+    document.body.append(view);
+    root = view;
+    listeners.viewChanged?.();
+
+    expect(document.querySelector('main')?.hasAttribute('data-iic-spotlight-root')).toBe(false);
+    expect(view.hasAttribute('data-iic-spotlight-root')).toBe(true);
+    expect(view.querySelectorAll('[data-iic-spotlight-current]')).toHaveLength(1);
+    await mod.teardown();
+  });
+});
+
 describe('reading position (AC: retain reading position when toggling)', () => {
   /** A hand-made context so we can watch exactly which calls the module makes. */
   function fakeCtx() {
@@ -429,7 +478,13 @@ describe('reading position (AC: retain reading position when toggling)', () => {
       style: { setToken: vi.fn(), addRules: vi.fn(), removeRules: vi.fn() },
       position: { preserve },
       announce: vi.fn(),
-      detect: { mainContent: () => document.querySelector('main'), headings: () => [], media: () => [], images: () => [] },
+      detect: {
+        mainContent: () => document.querySelector('main'),
+        contentRoot: () => document.querySelector('main'),
+        headings: () => [],
+        media: () => [],
+        images: () => [],
+      },
       notify: vi.fn(),
       log: console,
     } as unknown as ModuleContext;
