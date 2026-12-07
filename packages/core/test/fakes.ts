@@ -29,3 +29,31 @@ export class FakeStorage implements StorageAreaLike {
     for (const l of this.listeners) l(structuredClone(value));
   }
 }
+
+/**
+ * Like FakeStorage, but onChanged is delivered later.
+ * Chrome delivers storage events asynchronously, across processes.
+ */
+export class SlowEventsStorage extends FakeStorage {
+  private pending: unknown[] = [];
+  private subs = new Set<(v: unknown) => void>();
+
+  override async set(items: Record<string, unknown>): Promise<void> {
+    this.sets++;
+    for (const [k, v] of Object.entries(items)) {
+      this.data[k] = structuredClone(v);
+      this.pending.push(structuredClone(v));
+    }
+  }
+
+  override onChanged(listener: (v: unknown) => void): () => void {
+    this.subs.add(listener);
+    return () => this.subs.delete(listener);
+  }
+
+  flush(): void {
+    for (const value of this.pending.splice(0)) {
+      for (const listener of this.subs) listener(structuredClone(value));
+    }
+  }
+}

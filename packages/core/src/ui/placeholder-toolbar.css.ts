@@ -9,7 +9,7 @@ export const TOOLBAR_CSS = `
   color: var(--fg);
 }
 .iic-launcher {
-  position: fixed; right: 16px; bottom: 16px; z-index: 2147483647;
+  position: fixed; right: 16px; bottom: 16px; z-index: 2147483646;
   min-height: 44px; padding: 0 18px; border-radius: 22px;
   border: 2px solid var(--accent); background: var(--accent); color: var(--accent-fg);
   font: 600 16px/1 system-ui, sans-serif; cursor: pointer;
