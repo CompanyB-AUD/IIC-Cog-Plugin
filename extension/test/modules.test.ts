@@ -1,11 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { API_VERSION } from '@iic/core';
+import { chunking, focusModes, readingMode } from '@iic/b-cognitive';
 import { lineSpacingStub } from '@iic/core/stubs/line-spacing-stub';
 import { MODULES } from '../src/modules';
 
 describe('registered features', () => {
-  it('lists the line spacing stand-in until a real feature is added', () => {
-    expect(MODULES.map((module) => module.id)).toEqual([lineSpacingStub.id]);
+  it('registers the core stand-in and the real Company B reading features', () => {
+    expect(MODULES.map((module) => module.id)).toEqual([
+      lineSpacingStub.id,
+      readingMode.id,
+      chunking.id,
+      focusModes.id,
+    ]);
   });
 
   it('every feature matches the shared contract', () => {
