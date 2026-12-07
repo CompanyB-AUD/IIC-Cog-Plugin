@@ -1,3 +1,3 @@
 export * from './chunk';
 export * from './navigation';
-export { createReadingSections, readingSections } from './module';
+export { chunking, createChunking, CHUNKING_ID, HIDDEN_ATTR } from './chunking-mode';

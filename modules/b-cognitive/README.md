@@ -18,11 +18,11 @@ Pipeline (`src/reading-mode/`):
 
 If no main text is found (or under 100 characters), the module says so in plain language and hides page-level menus and side panels instead (AC-E4.4). The fallback never hides a `<header>` that holds a heading.
 
-## Reading sections (`b.reading-sections`)
+## Reading sections (`b.chunking`)
 
 Turning it on splits the active readable content into labelled sections and shows one section at a time. The toolbar's Previous section and Next section actions move without wrapping and announce the new section. Heading structure is preferred; readings without useful headings fall back to groups of top-level blocks.
 
-The feature uses Core's `blocksIn()` numbering and follows `view:changed`, so it moves from the original page into Reading Mode and removes its markers from the old view. Turning it off or tearing the extension down removes every `data-iic-chunk-*` marker and its Core-managed rule set.
+The feature uses Core's `blocksIn()` numbering and follows `view:changed`, so it moves from the original page into Reading Mode and removes its markers from the old view. Per-run marker tokens keep attributes copied by Reading Mode inert. Turning the feature off or tearing the extension down removes every marker it owns and its Core-managed rule set.
 
 ## Pinned libraries
 
@@ -30,12 +30,12 @@ The feature uses Core's `blocksIn()` numbering and follows `view:changed`, so it
 
 ## Evidence so far
 
-119 tests pass across the integrated branch. Coverage includes Reading Mode's anchors, sanitiser/XSS, restoration and failure cleanup, plus section planning, labels, word counts, list/nested-block boundaries, previous/next movement, extension registration, view changes and teardown.
+128 tests pass across the integrated branch. Coverage includes Reading Mode's anchors, sanitiser/XSS, restoration and failure cleanup, plus section planning, labels, word counts, list/nested-block boundaries, previous/next movement, extension registration, view changes and teardown.
 
 ## NOT verified
 
 - Real-browser layout and scrolling. jsdom has no layout, so position keeping is tested with faked rectangles only.
-- Playwright end-to-end, keyboard and NVDA checks, performance, Node 24 (tested on Node 22).
+- Keyboard and NVDA checks, performance, and Node 24 (tested on Node 22). The built-extension enable/disable and viewport-position flows have Playwright coverage.
 - The 100-character minimum is a guess; revisit with real pages.
 - Only the one demo page has a checklist. Pages with iframes, shadow DOM or content that loads late are untested.
 - Reading sections deliberately navigate to a new location; the registry preserves position when enabling or disabling them.
