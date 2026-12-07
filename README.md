@@ -1,5 +1,7 @@
 # IIC-Cog-Plugin
 
+Feature team: read [modules/README.md](modules/README.md) first. It says what Core has finished, how to connect a feature, and how to test it in Chrome.
+
 Company B's cognitive-first module for the Intelligent and Inclusive Classroom browser accessibility plugin at Ashesi University.
 
 ## Team branches
