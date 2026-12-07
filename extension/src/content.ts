@@ -3,20 +3,17 @@ import {
   PrefsStore,
   StyleService,
   chromeStorageArea,
-  type IicModule,
   type ModuleSettings,
 } from '@iic/core';
-import { lineSpacingStub } from '@iic/core/stubs/line-spacing-stub';
 import { SharedToolbar } from '@iic/core/ui/toolbar';
 import { isExtensionMessage } from './messages';
+import { MODULES } from './modules';
 
 /**
  * Content-script entry. Wiring order:
  *   preferences → registry (init + apply) → toolbar → listeners.
- * Modules are listed here until the agreed packaging for Company A and B modules
- * exists (ADR 0001, D2).
+ * Features are registered in modules.ts.
  */
-const MODULES: IicModule[] = [lineSpacingStub];
 
 declare global {
   interface Window {
