@@ -1,6 +1,6 @@
 # @iic/b-cognitive — Company B cognitive-accessibility module
 
-Status: **#25 reading mode (in progress)**. #27 (hide distractions / focus spotlight) and #32 (step checklists) are not started.
+Status: **#25 reading mode** and **#30 reading sections** are integrated with the shared Core contract. #27 (hide distractions / focus spotlight) and #32 (step checklists) remain follow-up work.
 
 Written against the PROPOSED module contract (ADR 0001, PR #57). Company A has not agreed it yet.
 
@@ -18,25 +18,30 @@ Pipeline (`src/reading-mode/`):
 
 If no main text is found (or under 100 characters), the module says so in plain language and hides page-level menus and side panels instead (AC-E4.4). The fallback never hides a `<header>` that holds a heading.
 
+## Reading sections (`b.chunking`)
+
+Turning it on splits the active readable content into labelled sections and shows one section at a time. The toolbar's Previous section and Next section actions move without wrapping and announce the new section. Heading structure is preferred; readings without useful headings fall back to groups of top-level blocks.
+
+The feature uses Core's `blocksIn()` numbering and follows `view:changed`, so it moves from the original page into Reading Mode and removes its markers from the old view. Per-run marker tokens keep attributes copied by Reading Mode inert. Turning the feature off or tearing the extension down removes every marker it owns and its Core-managed rule set.
+
 ## Pinned libraries
 
 `@mozilla/readability` 0.6.0 (Apache-2.0) and `dompurify` 3.5.0 (MPL-2.0 OR Apache-2.0).
 
-## Evidence so far (jsdom only)
+## Evidence so far
 
-75 tests pass across the repo in a scratch copy of the merged branch (56 in this module): anchors, sanitiser/XSS, the demo page against a hand-made checklist (`test/fixtures/demo-checklist.ts`), no-leftovers after turn-off, idempotence, teardown, fallback, error-path cleanup, and the module run through the real `ModuleRegistry`.
+128 tests pass across the integrated branch. Coverage includes Reading Mode's anchors, sanitiser/XSS, restoration and failure cleanup, plus section planning, labels, word counts, list/nested-block boundaries, previous/next movement, extension registration, view changes and teardown.
 
 ## NOT verified
 
 - Real-browser layout and scrolling. jsdom has no layout, so position keeping is tested with faked rectangles only.
-- Playwright end-to-end, keyboard and NVDA checks, performance, Node 24 (tested on Node 22).
+- Keyboard and NVDA checks, performance, and Node 24 (tested on Node 22). The built-extension enable/disable and viewport-position flows have Playwright coverage.
 - The 100-character minimum is a guess; revisit with real pages.
 - Only the one demo page has a checklist. Pages with iframes, shadow DOM or content that loads late are untested.
-- `ctx.position.preserve` is a placeholder until #19; this module keeps position itself.
+- Reading sections deliberately navigate to a new location; the registry preserves position when enabling or disabling them.
 
-## Needs Core / Company A
+## Shared-contract follow-up
 
-- `contentRoot()` and `view:changed` (promised in ADR 0001 D4) are missing from the skeleton contract.
-- `modules/*` is not in `pnpm-workspace.yaml` or the Vitest include; the lockfile must be regenerated.
-- Registration is hard-coded in `extension/src/content.ts` (`MODULES`).
+- Company A still needs to agree the proposed apiVersion 1 contract.
+- Real-browser combinations with Company A modules still need end-to-end testing.
 - Confirm the `iic-` id prefix for plugin UI.

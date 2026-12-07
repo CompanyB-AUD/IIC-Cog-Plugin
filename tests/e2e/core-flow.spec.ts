@@ -147,7 +147,11 @@ test('reset this feature turns spacing off and leaves a visible note', async () 
   const toggle = panel.getByRole('button', { name: 'Wider line spacing' });
   await toggle.click();
   await expect.poll(() => lineHeight(page)).toBe('28.8px');
-  await panel.getByRole('button', { name: 'Reset this feature' }).click();
+  // Every feature has its own reset button; use the one in the line spacing group.
+  await panel
+    .getByRole('group', { name: 'Line spacing (demo stub)' })
+    .getByRole('button', { name: 'Reset this feature' })
+    .click();
   await expect(toggle).toHaveAttribute('aria-pressed', 'false');
   await expect.poll(() => lineHeight(page)).toBe(BASE_LINE_HEIGHT);
   await expect(panel.getByText('Line spacing (demo stub) reset to default')).toBeVisible();
