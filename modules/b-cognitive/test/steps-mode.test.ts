@@ -191,13 +191,21 @@ describe('the checklist is accessible and keyboard friendly', () => {
     const group = sets()[0]!;
     expect(group.id.startsWith('iic-steps-')).toBe(true); // Core ignores iic- ids when it numbers paragraphs
     expect(group.getAttribute('role')).toBe('group');
-    expect(group.getAttribute('aria-label')).toBe(MESSAGES.groupLabel);
+    expect(group.getAttribute('aria-label')).toBe('Steps'); // only one set on the page
     expect(group.querySelector('ol')).not.toBeNull();
     for (const box of boxes()) {
       expect(box.id.startsWith('iic-steps-')).toBe(true);
       expect(document.querySelector(`label[for="${box.id}"]`)).not.toBeNull();
     }
     expect(new Set(boxes().map((b) => b.id)).size).toBe(boxes().length); // unique ids
+  });
+
+  it('gives each checklist its own name when a page has several (a real Chrome check showed identical names)', async () => {
+    const { setEnabled } = await setup(
+      '<main><ol><li>Do A.</li><li>Do B.</li></ol><p>Text.</p><p>First, one. Then two. Finally, three.</p></main>',
+    );
+    await setEnabled(true);
+    expect(sets().map((g) => g.getAttribute('aria-label'))).toEqual(['Steps, set 1 of 2', 'Steps, set 2 of 2']);
   });
 
   it('adds no key handlers to the page (no page-wide key interception)', async () => {

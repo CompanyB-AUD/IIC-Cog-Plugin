@@ -25,7 +25,7 @@ Vitest, jsdom, TypeScript strict.
 
 | Check | Result |
 |---|---|
-| `vitest run` (whole workspace) | 20 files, **273 tests passed** (208 before this change, 65 new) |
+| `vitest run` (whole workspace) | 20 files, **274 tests passed** (208 before this change, 66 new) |
 | `tsc -p modules/b-cognitive/tsconfig.json` and `extension` | No errors |
 
 The 65 new tests, by file:
@@ -33,7 +33,7 @@ The 65 new tests, by file:
 | File | Tests | Covers |
 |---|---|---|
 | `steps-detect.test.ts` | 35 | sentence splitting; each pattern; every "keep the original" case; the two hand-written samples; nothing invented or lost |
-| `steps-mode.test.ts` | 29 | descriptor; AC-E5.5 on all three samples; other shapes; accessibility; Show original; ticks in memory only; unclear text and forms untouched; off, reset and teardown restore the page exactly |
+| `steps-mode.test.ts` | 30 | descriptor; AC-E5.5 on all three samples; other shapes; accessibility; Show original; ticks in memory only; unclear text and forms untouched; off, reset and teardown restore the page exactly |
 | `steps-no-dom-import.test.ts` | 1 | the package can be imported without a DOM |
 
 Tests were written before the code (first run: all failed to load). Sixteen deliberate breaks were then made to
@@ -64,11 +64,30 @@ With **Split into sections** (`b.chunking`) on, a checklist stays visible even w
 Checked with a throwaway test: the author's paragraph gets Sections' hidden attribute, the checklist does not.
 Follow-up for #30's module, or a decision for the team.
 
+## Real-browser check (Chrome, 8 Dec 2026, Ann's own Chrome via the Claude in Chrome extension)
+
+The module's own code (bundled with a minimal stand-in for Core's context: same `@layer iic` wrapping, **not** Core's
+real registry or toolbar) was run on a test page that held the three samples, a quiz form with a list, and plain prose.
+The page was example.com with its content replaced, so it is **not** the demo site and **not** the built extension.
+
+| Observation | Result |
+|---|---|
+| Steps found | 12 steps in 3 sets, exact author wording. The list inside the quiz form and the plain prose were left alone. |
+| Look | Bordered box, button above, numbered list of native checkboxes. First look was dark because the host page asked for a dark colour scheme; with a light scheme the checkboxes and focus ring are clear. |
+| Tab order (real key presses) | links, then the Show original button, then each checkbox in order |
+| Space on a focused checkbox | ticks it; the focus ring is visible |
+| Shift+Tab then Enter on the button | the author's list reappears, the checklist hides, focus stays on the button (now "Show checklist"), announcement logged |
+| Browser accessibility tree | `group "Steps"`, `button`, and each `checkbox` named with the step text |
+| **Found:** all three groups were named just "Steps" | **Fixed** (now "Steps, set 2 of 3"; test added; a deliberate break of the fix is caught) |
+
+This is **not** a screen-reader test. The accessibility tree is what Chrome exposes to assistive technology; it is
+not what NVDA says.
+
 ## Not tested yet (do not claim these)
 
 - The three **real** demo instruction samples (do not exist yet, #23). AC-E5.5 is therefore not demonstrated.
-- The built extension in Chrome: toggle in the real toolbar, checklist look and layout, Tab order, visible focus.
-- NVDA (or any screen reader): the group label, checkbox labels, the announcements.
+- The built extension in Chrome: the toggle in the real toolbar (Core's real registry and UI/UX's toolbar were not in the browser check above).
+- NVDA (or any screen reader): what is actually spoken for the group, checkboxes and announcements. **Needs a person with NVDA.**
 - Real reading mode (#25) copy in the browser, and reading position when toggling on a long page.
 - Combination with Sections (known problem above), Focus spotlight, Company A modules (#24).
 - Dynamic pages, iframes, shadow DOM, non-English pages.

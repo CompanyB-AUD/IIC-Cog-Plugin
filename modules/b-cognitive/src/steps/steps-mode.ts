@@ -44,7 +44,8 @@ export const MESSAGES = {
   found: (steps: number, sets: number) =>
     `${steps} ${steps === 1 ? 'step' : 'steps'} found in ${sets} ${sets === 1 ? 'set' : 'sets'} of instructions.`,
   none: 'No step-by-step instructions were found on this page, so nothing was changed.',
-  groupLabel: 'Steps',
+  /** Accessible name of one checklist. With several on a page each needs its own name. */
+  groupLabel: (set: number, total: number) => (total === 1 ? 'Steps' : `Steps, set ${set} of ${total}`),
   showOriginal: 'Show original',
   showChecklist: 'Show checklist',
   originalShown: 'Showing the original instructions.',
@@ -186,12 +187,12 @@ export function createSteps() {
   }
 
   /** Make one checklist element for one set of instructions. */
-  function build(doc: Document, candidate: Candidate, set: number, token: string): Built {
+  function build(doc: Document, candidate: Candidate, set: number, total: number, token: string): Built {
     const wrapper = doc.createElement('div');
     wrapper.id = `iic-steps-${starts}-${set}`; // iic- prefix: Core's blocksIn() ignores it
     wrapper.setAttribute('data-iic-steps', '');
     wrapper.setAttribute('role', 'group');
-    wrapper.setAttribute('aria-label', MESSAGES.groupLabel);
+    wrapper.setAttribute('aria-label', MESSAGES.groupLabel(set + 1, total));
 
     const button = doc.createElement('button');
     button.type = 'button';
@@ -263,7 +264,7 @@ export function createSteps() {
     ctx.style.addRules(RULES, rulesFor(token));
     const doc = root.ownerDocument;
     const built = candidates.map((c, set) => {
-      const b = build(doc, c, set, token);
+      const b = build(doc, c, set, candidates.length, token);
       c.sources[0]!.before(b.wrapper);
       for (const s of c.sources) s.setAttribute(HIDDEN_ATTR, token);
       if (originalSets.has(set)) setOriginal(b, true, token);
