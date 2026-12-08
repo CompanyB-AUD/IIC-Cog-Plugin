@@ -83,37 +83,35 @@ The page was example.com with its content replaced, so it is **not** the demo si
 This is **not** a screen-reader test. The accessibility tree is what Chrome exposes to assistive technology; it is
 not what NVDA says.
 
-## NVDA check (8 Dec 2026, Ann's laptop, Windows, Chrome, NVDA with Speech Viewer) - PARTIAL
+## NVDA check (8 Dec 2026, Ann's laptop, Windows, Chrome, NVDA with Speech Viewer)
 
-Ann pressed the keys herself and pasted the Speech Viewer text. The page was a stand-in test page (injected into an
-open tab, because Chrome would not let the automation open a local file), not the built extension. NVDA and Chrome
-version numbers were not recorded.
+Ann pressed the keys herself and pasted the Speech Viewer text (unrelated speech from other apps was left out of this
+record). The page was a stand-in test page, `nvda-check-32.html`, opened from disk in Chrome. It contains the **current**
+steps module with a minimal stand-in for Core's module context. It is **not** the built extension and not the real
+toolbar toggle. NVDA and Chrome version numbers were not recorded.
 
-**Important:** the stand-in page used an **older bundle** of the module, from before the group-name fix. Its groups were
-all named just "Steps". So the "set N of M" names were **not** tested with NVDA.
+An earlier run the same day used an older bundle (every group was just "Steps") and showed none of the announcements.
+That run is superseded by this one.
 
 | What | Heard in NVDA | Result |
 |---|---|---|
-| Group | "Steps grouping", then "Show original button" | Group and button are exposed. Name was the old "Steps" (see above) |
-| List and checkbox | "list with 4 items", "Choose one topic from the list, check box, not checked" | OK: the step text is the checkbox name |
-| Leaving the group | "out of list", "out of grouping" | OK |
-| Original restored after turning off | Original numbered list read again ("list with 4 items", "tutorial link") | OK |
-| Harness toggle | "toggle button pressed" / "not pressed" | OK (harness only, not the plugin's toolbar toggle) |
-| Space ticking a box ("checked") | Not in the pasted text | **Not shown** |
-| Live announcements ("12 steps found...", "Showing the original instructions.", "Showing the checklist.") | Not in the pasted text | **Not shown** |
-| Focus staying on Show original after Enter | Not shown | **Not shown** |
+| Turning the feature on | "12 steps found in 3 sets of instructions." | OK |
+| Group names | "Steps, set 1 of 3", "Steps, set 2 of 3", "Steps, set 3 of 3", each followed by "grouping" and "Show original button" | OK (the group-name fix works with NVDA) |
+| List and checkboxes | "list with 4 items", then each step text as a checkbox name, "check box not checked" | OK |
+| Ticking with Space | "checked" | OK (ticking one box) |
+| Show original / Show checklist | "Showing the original instructions." then "Showing the checklist." | OK |
+| Turning off | Original list read again ("list with 4 items", "tutorial link") | OK |
 
-The live-region lines may simply be missing from what was pasted, or the stand-in page's hidden live region may not
-have been spoken. This test cannot tell which. It does **not** show that the announcements work.
-
-Still to do with NVDA: re-run with the current code (group names), tick a box with Space, and confirm the
-announcements, ideally in the built extension through the real toolbar toggle.
+**Not confirmed by this run:**
+- Focus staying on the Show original button after Enter (not visible in the text).
+- Unticking a box (only ticking was heard).
+- The real toolbar toggle, the built extension, real reading mode (#25), and any screen reader other than NVDA.
 
 ## Not tested yet (do not claim these)
 
 - The three **real** demo instruction samples (do not exist yet, #23). AC-E5.5 is therefore not demonstrated.
 - The built extension in Chrome: the toggle in the real toolbar (Core's real registry and UI/UX's toolbar were not in the browser check above).
-- NVDA: only partly done (see the NVDA section). Not yet confirmed: the current group names, "checked" on Space, the announcements, focus after Show original. No other screen reader tried.
+- NVDA: done on a stand-in page (see the NVDA section). Still not confirmed: focus after Show original, unticking, the built extension's real toolbar toggle. No other screen reader tried.
 - Real reading mode (#25) copy in the browser, and reading position when toggling on a long page.
 - Combination with Sections (known problem above), Focus spotlight, Company A modules (#24).
 - Dynamic pages, iframes, shadow DOM, non-English pages.
