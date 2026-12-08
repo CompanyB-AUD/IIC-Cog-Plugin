@@ -64,7 +64,7 @@ With **Split into sections** (`b.chunking`) on, a checklist stays visible even w
 Checked with a throwaway test: the author's paragraph gets Sections' hidden attribute, the checklist does not.
 Follow-up for #30's module, or a decision for the team.
 
-## Real-browser check (Chrome, 8 Dec 2026, Ann's own Chrome via the Claude in Chrome extension)
+## Real-browser check (Chrome, 8 Dec 2026, Ann's own Chrome with a stand-in module context)
 
 The module's own code (bundled with a minimal stand-in for Core's context: same `@layer iic` wrapping, **not** Core's
 real registry or toolbar) was run on a test page that held the three samples, a quiz form with a list, and plain prose.
