@@ -44,7 +44,8 @@ test('split into sections shows one section, then puts the page back', async () 
   const { page, errors } = await openDemo(context);
   const before = await page.locator('main').innerHTML();
 
-  await page.getByRole('button', { name: 'Reading tools' }).click();
+  await page.getByRole('button', { name: 'Reading tools', exact: true }).click();
+  await page.getByRole('button', { name: 'More settings' }).click();
   const toggle = page.getByRole('region', { name: 'Reading tools' }).getByRole('button', { name: 'Split into sections' });
   await toggle.click();
   await expect(toggle).toHaveAttribute('aria-pressed', 'true');
@@ -67,7 +68,8 @@ test('split into sections shows one section, then puts the page back', async () 
 test('opens on the section being read and keeps that paragraph on screen', async () => {
   const context = await launch();
   const { page, errors } = await openDemo(context);
-  await page.getByRole('button', { name: 'Reading tools' }).click();
+  await page.getByRole('button', { name: 'Reading tools', exact: true }).click();
+  await page.getByRole('button', { name: 'More settings' }).click();
   await page.locator('#p12').evaluate((el) => el.scrollIntoView({ block: 'start' }));
 
   await page.getByRole('region', { name: 'Reading tools' }).getByRole('button', { name: 'Split into sections' }).click();
