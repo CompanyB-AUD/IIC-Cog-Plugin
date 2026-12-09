@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { API_VERSION } from '@iic/core';
-import { chunking, focusModes, readingMode } from '@iic/b-cognitive';
+import {
+  alerts,
+  chunking,
+  focusModes,
+  motion,
+  pageCheck,
+  readingMode,
+  textSpacing,
+} from '@iic/b-cognitive';
 import { lineSpacingStub } from '@iic/core/stubs/line-spacing-stub';
 import { MODULES } from '../src/modules';
 
@@ -11,6 +19,10 @@ describe('registered features', () => {
       readingMode.id,
       chunking.id,
       focusModes.id,
+      textSpacing.id,
+      motion.id,
+      alerts.id,
+      pageCheck.id,
     ]);
   });
 

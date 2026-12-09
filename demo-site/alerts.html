@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
+  <title>Sound alerts fixtures · Introduction to Research Methods (demo)</title>
+  <style>
+    body { margin: 0; font: 16px/1.4 Georgia, serif; color: #222; background: #fafafa; }
+    header.site { background: #1f3b5c; color: #fff; padding: 12px 24px; }
+    main { max-width: 760px; margin: 0 auto; padding: 24px; }
+    section { border: 1px solid #ccc; background: #fff; padding: 8px 16px 16px; margin: 0 0 16px; }
+    h2 { font-size: 1.1rem; }
+    button.play { padding: 8px 14px; font: inherit; cursor: pointer; }
+    video, audio { display: block; max-width: 100%; margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <header class="site">Demo LMS · Sound alerts and caption indicators</header>
+  <main id="content">
+    <article>
+      <h1>Sound alerts fixtures</h1>
+      <p>
+        Synthetic demonstration content written for this project.
+        Turn <strong>Show sound alerts</strong> on in Reading tools (Hear group),
+        then use the controls below.
+        <a href="/">Back to the reading page</a>.
+      </p>
+
+      <section id="a-audio">
+        <h2>1. Audio (supported play event)</h2>
+        <p>Press play. With the feature on, a visual alert should appear quickly and stay until you dismiss it or for at least five seconds.</p>
+        <audio id="demo-audio" controls src="/alert-tone.wav"></audio>
+        <p><button class="play" type="button" id="play-audio">Play audio</button></p>
+      </section>
+
+      <section id="a-uncaptioned">
+        <h2>2. Video without captions (AC-E6.7)</h2>
+        <p>This video has no captions track. With the feature on, a “No captions available” badge should appear under it.</p>
+        <video id="no-captions" width="320" controls playsinline
+          src="/motion-demo.webm"
+          poster="">
+          Your browser does not support the video tag.
+        </video>
+      </section>
+
+      <section id="a-captioned">
+        <h2>3. Video with a captions track</h2>
+        <p>This video declares a captions track. It should <em>not</em> get the missing-caption badge.</p>
+        <video id="with-captions" width="320" controls playsinline
+          src="/motion-demo.webm">
+          <track kind="captions" srclang="en" label="English" src="data:text/vtt,WEBVTT%0A%0A00:00:00.000%20--%3E%2000:00:02.000%0ADemo%20caption%0A">
+        </video>
+      </section>
+
+      <section id="a-limits">
+        <h2>Not handled (stated limits)</h2>
+        <p>
+          System sounds, audio created with <code>new Audio()</code> and never added to the page,
+          and media inside cross-origin iframes are not detected. The feature only reacts to
+          HTML media elements in this page.
+        </p>
+      </section>
+    </article>
+  </main>
+  <script>
+    document.getElementById('play-audio')?.addEventListener('click', () => {
+      const a = document.getElementById('demo-audio');
+      if (a) { a.currentTime = 0; void a.play().catch(() => {}); }
+    });
+  </script>
+</body>
+</html>
