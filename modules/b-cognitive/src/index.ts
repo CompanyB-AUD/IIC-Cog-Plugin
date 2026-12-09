@@ -2,4 +2,5 @@
 export { readingMode, createReadingMode } from './reading-mode/reading-mode';
 export { chunking, createChunking } from './chunking';
 export { focusModes, createFocusModes } from './focus';
+export { textSpacing, createTextSpacing } from './text-spacing/text-spacing';
 export { motion, createMotion } from './motion/motion';
