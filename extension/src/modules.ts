@@ -1,5 +1,13 @@
 import type { IicModule } from '@iic/core';
-import { alerts, chunking, focusModes, motion, readingMode, textSpacing } from '@iic/b-cognitive';
+import {
+  alerts,
+  chunking,
+  focusModes,
+  motion,
+  pageCheck,
+  readingMode,
+  textSpacing,
+} from '@iic/b-cognitive';
 import { lineSpacingStub } from '@iic/core/stubs/line-spacing-stub';
 
 /**
@@ -14,4 +22,5 @@ export const MODULES: IicModule[] = [
   textSpacing,
   motion,
   alerts,
+  pageCheck,
 ];
