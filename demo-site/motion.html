@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
+  <title>Motion fixtures · Introduction to Research Methods (demo)</title>
+  <style>
+    /* Deliberately unlayered "LMS" styles, like the main demo page: the plugin must override these. */
+    body { margin: 0; font: 16px/1.3 Georgia, serif; color: #222; background: #fafafa; }
+    header.site { background: #1f3b5c; color: #fff; padding: 12px 24px; overflow: hidden; white-space: nowrap; }
+    header.site .ticker { display: inline-block; animation: slide 8s linear infinite; }
+    main { max-width: 760px; margin: 0 auto; padding: 24px; }
+    section { border: 1px solid #ccc; background: #fff; padding: 8px 16px 16px; margin: 0 0 16px; }
+    h2 { font-size: 1.1rem; }
+    @keyframes slide { from { transform: translateX(60%); } to { transform: translateX(-60%); } }
+    @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .fade { animation: fade-in 3s ease-in 1s both; background: #e8f3e8; padding: 8px 12px; }
+    .spinner { width: 32px; height: 32px; border: 4px solid #ccc; border-top-color: #1f3b5c; border-radius: 50%; animation: spin 1s linear infinite; }
+    .slide-btn { padding: 8px 16px; transition: background-color 2s, transform 2s; }
+    .slide-btn:hover { background-color: #f5c542; transform: scale(1.3); }
+    html { scroll-behavior: smooth; }
+  </style>
+</head>
+<body>
+  <header class="site"><span class="ticker">Demo LMS · Notice: the library closes early on Thursday · Notice: the library closes early on Thursday</span></header>
+  <main id="content">
+    <article>
+      <h1>Motion fixtures</h1>
+      <p>Synthetic demonstration content written for this project. Each box below is one kind of motion. Turn <strong>Stop motion</strong> on and off in Reading tools and watch each one. <a href="/">Back to the reading page</a>.</p>
+
+      <section id="m-ticker"><h2>1. Scrolling banner (CSS animation, loops forever)</h2><p>The banner at the top of the page. With Stop motion on it should stop moving and show its text.</p></section>
+
+      <section id="m-fade"><h2>2. Fade-in (CSS animation that starts invisible)</h2>
+        <p class="fade" id="fade">This box fades in after a one second delay. With Stop motion on it must be visible straight away, never stuck invisible.</p></section>
+
+      <section id="m-spinner"><h2>3. Spinner (CSS animation, loops forever)</h2><div class="spinner" id="spinner" role="img" aria-label="Loading"></div></section>
+
+      <section id="m-transition"><h2>4. Transition (hover the button)</h2><button class="slide-btn" id="btn" type="button">Hover me</button>
+        <p>With Stop motion on, the colour and size should change instantly, not over two seconds.</p></section>
+
+      <section id="m-gif"><h2>5. Animated GIF</h2>
+        <img id="gif" src="data:image/gif;base64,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" width="192" alt="Four coloured frames in a loop"></section>
+
+      <section id="m-video"><h2>6. Autoplay video (silent, looping)</h2>
+        <video id="auto" src="/motion-demo.webm" width="320" autoplay muted loop playsinline></video>
+        <h2>6b. Video the reader plays (must not be touched)</h2>
+        <video id="manual" src="/motion-demo.webm" width="320" controls loop playsinline></video></section>
+
+      <section id="m-marquee"><h2>7. Marquee (old HTML)</h2><marquee id="marquee">This text scrolls by itself.</marquee></section>
+
+      <section id="m-limits"><h2>Not handled (stated limits)</h2>
+        <p>Script-driven carousels, canvas or WebGL animation, animated WebP, and video inside an iframe are not stopped by this feature. They are listed here so nobody expects them to be.</p></section>
+    </article>
+  </main>
+</body>
+</html>
