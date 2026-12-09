@@ -282,5 +282,50 @@ describe('SharedToolbar (#14)', () => {
     expect(shadow.textContent).toContain('Could not save Reading mode. Try again.');
     expect(shadow.querySelector('[role="status"]')?.textContent).toBe('');
   });
+
+  it('supports left/right docking, switches push-aside margins, and restores layout on close', async () => {
+    Object.defineProperty(window, 'innerWidth', { value: 1024, configurable: true });
+    document.documentElement.style.marginLeft = '4px';
+    document.documentElement.style.marginRight = '8px';
+
+    const actions = makeActions({ setDock: vi.fn(async () => {}) });
+    const toolbar = new SharedToolbar(document, actions, []);
+    cleanups.push(() => toolbar.destroy());
+
+    toolbar.open();
+    expect(document.documentElement.style.marginRight).toBe('360px');
+    expect(document.documentElement.style.marginLeft).toBe('4px');
+
+    const shadow = document.getElementById(HOST_ID)!.shadowRoot!;
+    const leftBtn = [...shadow.querySelectorAll('button')].find((b) => b.textContent === 'Left')!;
+    const rightBtn = [...shadow.querySelectorAll('button')].find((b) => b.textContent === 'Right')!;
+    expect(rightBtn.getAttribute('aria-pressed')).toBe('true');
+    expect(leftBtn.getAttribute('aria-pressed')).toBe('false');
+
+    leftBtn.click();
+    await flush();
+    expect(actions.setDock).toHaveBeenCalledWith('left');
+
+    toolbar.setDock('left');
+    await flush();
+    expect(document.documentElement.style.marginRight).toBe('8px');
+    expect(document.documentElement.style.marginLeft).toBe('360px');
+    expect(shadow.getElementById('iic-panel')?.getAttribute('data-dock')).toBe('left');
+    expect(shadow.querySelector('.iic-launcher')?.getAttribute('data-dock')).toBe('left');
+    expect(leftBtn.getAttribute('aria-pressed')).toBe('true');
+
+    // Narrow viewports (< 640px) remove push-aside margins and restore them when widened.
+    Object.defineProperty(window, 'innerWidth', { value: 500, configurable: true });
+    window.dispatchEvent(new Event('resize'));
+    expect(document.documentElement.style.marginLeft).toBe('4px');
+
+    Object.defineProperty(window, 'innerWidth', { value: 1024, configurable: true });
+    window.dispatchEvent(new Event('resize'));
+    expect(document.documentElement.style.marginLeft).toBe('360px');
+
+    toolbar.close();
+    expect(document.documentElement.style.marginLeft).toBe('4px');
+    expect(document.documentElement.style.marginRight).toBe('8px');
+  });
 });
 

@@ -16,6 +16,7 @@ import type {
   SettingDescriptor,
   SettingValue,
 } from '../contract';
+import type { ToolbarDock } from '../prefs';
 import { TOOLBAR_CSS } from './toolbar.css';
 
 export interface ToolbarActions {
@@ -23,6 +24,7 @@ export interface ToolbarActions {
   resetModule(moduleId: string): Promise<void>;
   resetAll(): Promise<void>;
   runAction?(moduleId: string, actionId: string): Promise<void>;
+  setDock?(dock: ToolbarDock): Promise<void>;
 }
 
 export interface Notice {
@@ -33,6 +35,7 @@ export interface Notice {
 
 interface ViewState {
   open: boolean;
+  dock: ToolbarDock;
   modules: IicModule[];
   settings: Record<string, ModuleSettings>;
   notices: Notice[];
@@ -72,7 +75,8 @@ export class SharedToolbar {
   private observer: MutationObserver;
   private noticeId = 0;
   private savedMarginRight: string | null = null;
-  private shiftedFixedElements = new Map<HTMLElement, { right: string; transform: string }>();
+  private savedMarginLeft: string | null = null;
+  private shiftedFixedElements = new Map<HTMLElement, { left: string; right: string; transform: string }>();
   private resizeListener: (() => void) | null = null;
 
   constructor(
@@ -80,7 +84,7 @@ export class SharedToolbar {
     private readonly actions: ToolbarActions,
     modules: IicModule[],
   ) {
-    this.state = { open: false, modules, settings: {}, notices: [], liveMessage: '' };
+    this.state = { open: false, dock: 'right', modules, settings: {}, notices: [], liveMessage: '' };
     this.host = doc.createElement('div');
     this.host.id = HOST_ID;
     this.shadow = this.host.attachShadow({ mode: 'open' });
@@ -104,6 +108,14 @@ export class SharedToolbar {
 
   setSettings(settings: Record<string, ModuleSettings>): void {
     this.state = { ...this.state, settings };
+    this.render();
+  }
+
+  setDock(dock: ToolbarDock): void {
+    if (this.state.dock === dock) return;
+    if (this.state.open) this.restorePushAside();
+    this.state = { ...this.state, dock };
+    if (this.state.open) this.applyPushAside();
     this.render();
   }
 
@@ -164,10 +176,25 @@ export class SharedToolbar {
     const win = this.doc.defaultView;
     const width = win ? win.innerWidth : 1024;
     if (width >= PUSH_BREAKPOINT_PX) {
-      if (this.savedMarginRight === null) {
-        this.savedMarginRight = this.doc.documentElement.style.marginRight;
+      if (this.state.dock === 'left') {
+        if (this.savedMarginRight !== null) {
+          this.doc.documentElement.style.marginRight = this.savedMarginRight;
+          this.savedMarginRight = null;
+        }
+        if (this.savedMarginLeft === null) {
+          this.savedMarginLeft = this.doc.documentElement.style.marginLeft;
+        }
+        this.doc.documentElement.style.marginLeft = `${PANEL_WIDTH_PX}px`;
+      } else {
+        if (this.savedMarginLeft !== null) {
+          this.doc.documentElement.style.marginLeft = this.savedMarginLeft;
+          this.savedMarginLeft = null;
+        }
+        if (this.savedMarginRight === null) {
+          this.savedMarginRight = this.doc.documentElement.style.marginRight;
+        }
+        this.doc.documentElement.style.marginRight = `${PANEL_WIDTH_PX}px`;
       }
-      this.doc.documentElement.style.marginRight = `${PANEL_WIDTH_PX}px`;
       this.shiftFixedElements();
     } else {
       this.restorePushAside();
@@ -179,7 +206,12 @@ export class SharedToolbar {
       this.doc.documentElement.style.marginRight = this.savedMarginRight;
       this.savedMarginRight = null;
     }
+    if (this.savedMarginLeft !== null) {
+      this.doc.documentElement.style.marginLeft = this.savedMarginLeft;
+      this.savedMarginLeft = null;
+    }
     for (const [element, saved] of this.shiftedFixedElements) {
+      element.style.left = saved.left;
       element.style.right = saved.right;
       element.style.transform = saved.transform;
     }
@@ -190,7 +222,8 @@ export class SharedToolbar {
     const win = this.doc.defaultView;
     if (!win || win.innerWidth < PUSH_BREAKPOINT_PX) return;
 
-    const panelEdge = win.innerWidth - PANEL_WIDTH_PX;
+    const isLeft = this.state.dock === 'left';
+    const panelEdge = isLeft ? PANEL_WIDTH_PX : win.innerWidth - PANEL_WIDTH_PX;
     for (const element of this.doc.body.querySelectorAll<HTMLElement>('*')) {
       if (
         element === this.host ||
@@ -202,13 +235,25 @@ export class SharedToolbar {
       const style = win.getComputedStyle(element);
       if (style.position !== 'fixed') continue;
       const rect = element.getBoundingClientRect();
-      if (rect.width === 0 || rect.right <= panelEdge || rect.left >= win.innerWidth) continue;
+      if (rect.width === 0) continue;
+      const overlaps = isLeft
+        ? rect.left < panelEdge && rect.right > 0
+        : rect.right > panelEdge && rect.left < win.innerWidth;
+      if (!overlaps) continue;
 
       this.shiftedFixedElements.set(element, {
+        left: element.style.left,
         right: element.style.right,
         transform: element.style.transform,
       });
-      if (style.right !== 'auto') {
+      if (isLeft) {
+        if (style.left !== 'auto') {
+          element.style.left = `calc(${style.left} + ${PANEL_WIDTH_PX}px)`;
+        } else {
+          const transform = style.transform === 'none' ? '' : `${style.transform} `;
+          element.style.transform = `${transform}translateX(${PANEL_WIDTH_PX}px)`;
+        }
+      } else if (style.right !== 'auto') {
         element.style.right = `calc(${style.right} + ${PANEL_WIDTH_PX}px)`;
       } else {
         const transform = style.transform === 'none' ? '' : `${style.transform} `;
@@ -280,6 +325,7 @@ function ToolbarView({ state, actions, onToggle, onClose, onDismiss, announce, n
         <section
           id="iic-panel"
           class="iic-panel"
+          data-dock={state.dock}
           aria-labelledby="iic-title"
           onKeyDown={(e) => {
             if (e.key === 'Escape') {
@@ -401,6 +447,34 @@ function ToolbarView({ state, actions, onToggle, onClose, onDismiss, announce, n
           </div>
 
           <footer class="iic-footer">
+            {actions.setDock && (
+              <div class="iic-dock-row">
+                <span class="iic-dock-label" id="iic-dock-label">
+                  Dock toolbar
+                </span>
+                <div class="iic-dock-group" role="group" aria-labelledby="iic-dock-label">
+                  {(['left', 'right'] as const).map((side) => (
+                    <button
+                      key={side}
+                      type="button"
+                      class="iic-dock-btn"
+                      aria-pressed={state.dock === side}
+                      onClick={async () => {
+                        if (state.dock === side) return;
+                        await runToolbarAction(
+                          () => actions.setDock!(side),
+                          () => announce(`Toolbar docked ${side}`),
+                          notify,
+                          'Could not save toolbar position. Try again.',
+                        );
+                      }}
+                    >
+                      {side === 'left' ? 'Left' : 'Right'}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
             <ResetAll actions={actions} announce={announce} notify={notify} />
           </footer>
         </section>
@@ -409,6 +483,7 @@ function ToolbarView({ state, actions, onToggle, onClose, onDismiss, announce, n
       <button
         type="button"
         class="iic-launcher"
+        data-dock={state.dock}
         aria-label="Reading tools"
         aria-expanded={state.open}
         aria-controls="iic-panel"
@@ -539,7 +614,14 @@ function Slider(props: {
   const { module, control, descriptor, actions, notify, idPrefix } = props;
   const saved = typeof props.value === 'number' ? props.value : descriptor.default;
   const [local, setLocal] = useState(saved);
-  useEffect(() => setLocal(saved), [saved]);
+  const pendingRef = useRef<number | null>(null);
+  useEffect(() => {
+    if (pendingRef.current !== null) {
+      if (saved === pendingRef.current) pendingRef.current = null;
+      return;
+    }
+    setLocal(saved);
+  }, [saved]);
   const id = `${idPrefix}-${control.setting}`;
   return (
     <div class="iic-control">
@@ -553,15 +635,22 @@ function Slider(props: {
           step={descriptor.step ?? 1}
           value={local}
           aria-valuetext={`${local}${control.unit ?? ''}`}
-          onInput={(e) => setLocal(Number((e.currentTarget as HTMLInputElement).value))}
+          onInput={(e) => {
+            const value = Number((e.currentTarget as HTMLInputElement).value);
+            pendingRef.current = value;
+            setLocal(value);
+          }}
           onChange={(e) => {
             const value = Number((e.currentTarget as HTMLInputElement).value);
+            pendingRef.current = value;
             void runToolbarAction(
               () => actions.setValue(module.id, control.setting, value),
               undefined,
               notify,
               `Could not save ${control.label}. Try again.`,
-            );
+            ).finally(() => {
+              if (pendingRef.current === value) pendingRef.current = null;
+            });
           }}
         />
         <output for={id}>

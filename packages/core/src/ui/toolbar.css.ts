@@ -51,6 +51,11 @@ export const TOOLBAR_CSS = `
   cursor: pointer;
 }
 
+.iic-launcher[data-dock="left"] {
+  left: 16px;
+  right: auto;
+}
+
 .iic-panel {
   position: fixed;
   top: 0;
@@ -67,10 +72,20 @@ export const TOOLBAR_CSS = `
   flex-direction: column;
 }
 
+.iic-panel[data-dock="left"] {
+  left: 0;
+  right: auto;
+  border-left: 0;
+  border-right: 1px solid var(--iic-ui-line);
+  box-shadow: 4px 0 24px rgba(0, 0, 0, 0.14);
+}
+
 @media (max-width: 639px) {
-  .iic-panel {
+  .iic-panel,
+  .iic-panel[data-dock="left"] {
     width: 100vw;
     border-left: 0;
+    border-right: 0;
   }
 }
 
@@ -277,6 +292,32 @@ export const TOOLBAR_CSS = `
   border-top: 1px solid var(--iic-ui-border-subtle);
   padding: 12px 16px;
   background: var(--iic-ui-bg);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.iic-dock-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.iic-dock-label {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.iic-dock-group {
+  display: flex;
+  gap: 6px;
+}
+
+.iic-dock-btn[aria-pressed="true"] {
+  background: var(--iic-ui-accent);
+  border-color: var(--iic-ui-accent);
+  color: var(--iic-ui-accent-fg);
 }
 
 .iic-reset-actions {
