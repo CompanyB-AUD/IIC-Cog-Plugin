@@ -13,6 +13,7 @@ import type {
   IicModule,
   ModuleGroup,
   ModuleSettings,
+  ProgressSnapshot,
   SettingDescriptor,
   SettingValue,
 } from '../contract';
@@ -37,6 +38,8 @@ interface ViewState {
   settings: Record<string, ModuleSettings>;
   notices: Notice[];
   liveMessage: string;
+  /** Null until the progress module publishes; the strip is hidden while null. */
+  progress: ProgressSnapshot | null;
 }
 
 const GROUP_LABELS: Record<ModuleGroup, string> = {
@@ -59,6 +62,12 @@ const QUICK_SWITCH_MODULES = new Set([
   'b.reading-ruler',
 ]);
 
+/**
+ * Sections own Previous/Next. The progress strip repeats those actions because
+ * chunk navigation and progress are shown together (mockups.md, S5).
+ */
+const CHUNKING_MODULE_ID = 'b.chunking';
+
 export const HOST_ID = 'iic-toolbar-host';
 export const PANEL_WIDTH_PX = 360;
 export const PUSH_BREAKPOINT_PX = 640;
@@ -80,7 +89,7 @@ export class SharedToolbar {
     private readonly actions: ToolbarActions,
     modules: IicModule[],
   ) {
-    this.state = { open: false, modules, settings: {}, notices: [], liveMessage: '' };
+    this.state = { open: false, modules, settings: {}, notices: [], liveMessage: '', progress: null };
     this.host = doc.createElement('div');
     this.host.id = HOST_ID;
     this.shadow = this.host.attachShadow({ mode: 'open' });
@@ -104,6 +113,11 @@ export class SharedToolbar {
 
   setSettings(settings: Record<string, ModuleSettings>): void {
     this.state = { ...this.state, settings };
+    this.render();
+  }
+
+  setProgress(progress: ProgressSnapshot | null): void {
+    this.state = { ...this.state, progress };
     this.render();
   }
 
@@ -300,6 +314,63 @@ function ToolbarView({ state, actions, onToggle, onClose, onDismiss, announce, n
               <span aria-hidden="true">✕</span>
             </button>
           </header>
+
+          {state.progress && (
+            <div class="iic-progress-strip" role="region" aria-label="Reading progress">
+              <div class="iic-progress-meta">
+                <span>
+                  {state.progress.sectionText
+                    ? `${state.progress.sectionText} · ${state.progress.timeText}`
+                    : `${state.progress.percent}% · ${state.progress.timeText}`}
+                </span>
+              </div>
+              <progress
+                class="iic-progress-bar"
+                max={100}
+                value={state.progress.percent}
+                aria-label="Progress"
+                aria-valuetext={
+                  state.progress.sectionText
+                    ? `${state.progress.sectionText}, ${state.progress.timeText}`
+                    : `${state.progress.percent}% through the reading, ${state.progress.timeText}`
+                }
+              />
+              {state.progress.chunkActive && (
+                <div class="iic-progress-nav">
+                  <button
+                    type="button"
+                    class="iic-secondary"
+                    disabled={!state.progress.hasPrevious}
+                    onClick={() => {
+                      void runToolbarAction(
+                        () => actions.runAction?.(CHUNKING_MODULE_ID, 'previous') ?? Promise.resolve(),
+                        undefined,
+                        notify,
+                        'Could not move to the previous section.',
+                      );
+                    }}
+                  >
+                    Previous
+                  </button>
+                  <button
+                    type="button"
+                    class="iic-secondary"
+                    disabled={!state.progress.hasNext}
+                    onClick={() => {
+                      void runToolbarAction(
+                        () => actions.runAction?.(CHUNKING_MODULE_ID, 'next') ?? Promise.resolve(),
+                        undefined,
+                        notify,
+                        'Could not move to the next section.',
+                      );
+                    }}
+                  >
+                    Next
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
 
           <div class="iic-body">
             {state.notices.length > 0 && (

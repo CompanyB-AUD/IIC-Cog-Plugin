@@ -1,6 +1,6 @@
 # @iic/b-cognitive — Company B cognitive-accessibility module
 
-Status: **#25 reading mode**, **#30 reading sections**, and **#27 focus aids** are integrated with the shared Core contract. #32 (step checklists) remains follow-up work.
+Status: **#25 reading mode**, **#30 reading sections**, **#27 focus aids** and **#31 reading progress** are integrated with the shared Core contract. #32 (step checklists) remains follow-up work.
 
 Written against the PROPOSED module contract (ADR 0001, PR #57). Company A has not agreed it yet.
 
@@ -24,21 +24,30 @@ Turning it on splits the active readable content into labelled sections and show
 
 The feature uses Core's `blocksIn()` numbering and follows `view:changed`, so it moves from the original page into Reading Mode and removes its markers from the old view. Per-run marker tokens keep attributes copied by Reading Mode inert. Turning the feature off or tearing the extension down removes every marker it owns and its Core-managed rule set.
 
+## Reading progress (`b.progress`)
+
+Turning it on adds a compact strip under the toolbar header: the current section, a progress bar and an estimated time left. A reading-speed slider (100–400 words per minute, default 200) changes the estimate. The strip is labelled with the section's heading and says "about N min left"; it reports position in the text, never comprehension.
+
+The module reuses `planChunks()` (#30) so there is one word count across chunking and progress. When sections are active it follows `chunk:changed`; otherwise it follows window scrolling. Time left is `(total words − words before the current section) ÷ chosen speed`, so the section being read is still counted. It follows `view:changed` into Reading Mode and emits `progress:changed` for the Core toolbar. It is off by default, adds nothing to the host page itself, and teardown removes its listeners and emits a null snapshot.
+
 ## Pinned libraries
 
 `@mozilla/readability` 0.6.0 (Apache-2.0) and `dompurify` 3.5.0 (MPL-2.0 OR Apache-2.0).
 
 ## Evidence so far
 
-208 tests pass across the integrated branch. Coverage includes Reading Mode's anchors, sanitiser/XSS, restoration and failure cleanup; section planning, navigation and teardown; and focus-mode keyboard guards, dynamic content, view changes and cleanup.
+242 tests pass across the integrated branch. Coverage includes Reading Mode's anchors, sanitiser/XSS, restoration and failure cleanup; section planning, navigation and teardown; progress word/time calculations, speed changes, section updates, the 2,000-word reading and cleanup; and focus-mode keyboard guards, dynamic content, view changes and cleanup. The built extension is exercised by Playwright on `demo-site/index.html` and `demo-site/long-reading.html`.
 
 ## NOT verified
 
-- Real-browser layout and scrolling. jsdom has no layout, so position keeping is tested with faked rectangles only.
-- Keyboard and NVDA checks, performance, and Node 24 (tested on Node 22). The built-extension enable/disable and viewport-position flows have Playwright coverage.
+- Real-browser layout and scrolling. jsdom has no layout, so position keeping and scroll progress are tested with faked rectangles only.
+- Keyboard and NVDA checks, and performance budgets (the runs recorded here used Node 24.20.0). The built-extension enable/disable and viewport-position flows have Playwright coverage.
 - The 100-character minimum is a guess; revisit with real pages.
-- Only the one demo page has a checklist. Pages with iframes, shadow DOM or content that loads late are untested.
+- Only the demo pages have synthetic content. Pages with iframes, shadow DOM or content that loads late are untested.
 - Reading sections deliberately navigate to a new location; the registry preserves position when enabling or disabling them.
+- The ±20% reading-time target (AC-E5.4) has **not** been checked with three testers. Only the arithmetic is unit-tested. A tester protocol and the recording template are in [`docs/testing/31-reading-progress.md`](../../docs/testing/31-reading-progress.md).
+- The progress strip has not been checked with NVDA or another screen reader; its controls are native and its bar carries an accessible value text.
+- Scroll progress assumes the window scrolls the reading (not a page with its own inner scroll box) and counts every reading block, including headings and notices.
 
 ## Shared-contract follow-up
 

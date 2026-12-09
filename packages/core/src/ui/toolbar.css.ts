@@ -90,6 +90,40 @@ export const TOOLBAR_CSS = `
   margin: 0;
 }
 
+.iic-progress-strip {
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--iic-ui-border-subtle);
+  background: var(--iic-ui-surface);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.iic-progress-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.iic-progress-bar {
+  width: 100%;
+  height: 8px;
+  accent-color: var(--iic-ui-accent);
+}
+
+.iic-progress-nav {
+  display: flex;
+  gap: 8px;
+}
+
+.iic-progress-nav button {
+  flex: 1;
+}
+
 .iic-body {
   flex: 1;
   overflow-y: auto;

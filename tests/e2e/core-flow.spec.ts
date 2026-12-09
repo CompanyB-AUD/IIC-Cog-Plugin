@@ -42,6 +42,14 @@ async function openDemo(context: BrowserContext): Promise<{ page: Page; errors: 
   return { page, errors };
 }
 
+/** Feature controls live in their purpose group under "More settings" (#14). */
+async function openMoreSettings(page: Page) {
+  await page
+    .getByRole('region', { name: 'Reading tools' })
+    .getByRole('button', { name: 'More settings' })
+    .click();
+}
+
 const lineHeight = (page: Page) => page.locator('#p1').evaluate((el) => getComputedStyle(el).lineHeight);
 
 async function storedPrefs(context: BrowserContext): Promise<unknown> {
@@ -66,6 +74,7 @@ test('install → open toolbar → change setting → save → restart → reset
   await expect.poll(() => page.evaluate(() => document.documentElement.style.marginRight)).toBe('360px');
 
   // 3. Change settings with mouse and keyboard; the page updates.
+  await openMoreSettings(page);
   const toggle = panel.getByRole('button', { name: 'Wider line spacing' });
   await toggle.click();
   await expect(toggle).toHaveAttribute('aria-pressed', 'true');
@@ -110,6 +119,7 @@ test('install → open toolbar → change setting → save → restart → reset
   await expect.poll(() => lineHeight(page)).toBe(BASE_LINE_HEIGHT);
   await expect(page.locator('style[data-iic-style]')).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.getAttribute('style') ?? '')).not.toContain('--iic-');
+  await openMoreSettings(page);
   await expect(panel2.getByRole('button', { name: 'Wider line spacing' })).toHaveAttribute('aria-pressed', 'false');
   expect(await storedPrefs(context)).toMatchObject({ modules: { 'stub.line-spacing': { enabled: false, lineHeight: 1.8 } } });
   expect(errors).toEqual([]);
@@ -126,6 +136,7 @@ test('keeps the current paragraph when spacing changes and when it is reset', as
   await paragraph.evaluate((el) => {
     window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY);
   });
+  await openMoreSettings(page);
   const top = () => paragraph.evaluate((el) => el.getBoundingClientRect().top);
   const before = await top();
   const press = (name: string) => panel.getByRole('button', { name }).evaluate((el: HTMLButtonElement) => el.click());
@@ -135,18 +146,21 @@ test('keeps the current paragraph when spacing changes and when it is reset', as
   expect(Math.abs((await top()) - before)).toBeLessThan(3);
 
   await press('Reset all settings');
-  await press('Yes, reset everything');
+  await panel
+    .getByRole('button', { name: 'Reset', exact: true })
+    .evaluate((el: HTMLButtonElement) => el.click());
   await expect.poll(() => lineHeight(page)).toBe(BASE_LINE_HEIGHT);
   expect(Math.abs((await top()) - before)).toBeLessThan(3);
   await context.close();
 });
 
-test('reset this feature turns spacing off and leaves a visible note', async () => {
+test('reset this feature turns spacing off and announces the reset', async () => {
   const context = await launch();
   const { page, errors } = await openDemo(context);
   await page.getByRole('button', { name: 'Reading tools' }).click();
   const panel = page.getByRole('region', { name: 'Reading tools' });
   await expect(panel.getByRole('button', { name: 'Plain font' })).toHaveCount(0);
+  await openMoreSettings(page);
   const toggle = panel.getByRole('button', { name: 'Wider line spacing' });
   await toggle.click();
   await expect.poll(() => lineHeight(page)).toBe('28.8px');
@@ -157,7 +171,8 @@ test('reset this feature turns spacing off and leaves a visible note', async () 
     .click();
   await expect(toggle).toHaveAttribute('aria-pressed', 'false');
   await expect.poll(() => lineHeight(page)).toBe(BASE_LINE_HEIGHT);
-  await expect(panel.getByText('Line spacing (demo stub) reset to default')).toBeVisible();
+  // Reset is announced politely; the toolbar no longer shows a separate visible notice for success.
+  await expect(page.locator('[role="status"].iic-sr-only')).toHaveText('Line spacing (demo stub) reset to default');
   expect(await storedPrefs(context)).toMatchObject({ modules: { 'stub.line-spacing': { enabled: false, lineHeight: 1.8 } } });
   expect(errors).toEqual([]);
   await context.close();
