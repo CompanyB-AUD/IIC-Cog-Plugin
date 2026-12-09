@@ -1,9 +1,28 @@
 import type { IicModule } from '@iic/core';
-import { chunking, focusModes, readingMode, steps } from '@iic/b-cognitive';
+import {
+  alerts,
+  chunking,
+  focusModes,
+  motion,
+  pageCheck,
+  readingMode,
+  textSpacing,
+  steps,
+} from '@iic/b-cognitive';
 import { lineSpacingStub } from '@iic/core/stubs/line-spacing-stub';
 
 /**
  * Every feature the toolbar can show.
  * To add one: import it here, then put it in this list.
  */
-export const MODULES: IicModule[] = [lineSpacingStub, readingMode, chunking, focusModes, steps];
+export const MODULES: IicModule[] = [
+  lineSpacingStub,
+  readingMode,
+  chunking,
+  focusModes,
+  textSpacing,
+  motion,
+  alerts,
+  pageCheck,
+  steps,
+];
