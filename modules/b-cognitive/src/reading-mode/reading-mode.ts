@@ -175,7 +175,7 @@ export function createReadingMode(doc?: Document) {
       if (wantOn && state.kind === 'off') {
         // Only extract when switching ON from off. Re-applying "on" does nothing (idempotent),
         // and a page that already failed once is not re-tried on every settings change.
-        const result = extractReadableContent(getDoc());
+        const result = extractReadableContent(getDoc(), c.detect.mainContent());
         if (result.status === 'ok') enterReading(c, result);
         else enterFallback(c, result.reason, result.detail);
       } else if (!wantOn && state.kind !== 'off') {
