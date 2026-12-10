@@ -35,22 +35,14 @@ pnpm typecheck
 pnpm test
 pnpm build
 pnpm test:e2e
-zip -r iic-reading-tools-rc.zip dist/
+zip -r iic-reading-tools-<version>.zip dist/
 ```
 
-Keep `iic-reading-tools-rc.zip` on the demo laptop as an offline fallback.
+Attach the zip to a GitHub pre-release tagged `v<version>` and keep a copy on each demo laptop as an offline fallback. Unzipping gives a `dist/` folder: choose that folder in **Load unpacked**.
 
-## 3. Rehearsed 6-minute live demo flow
+## 3. Live demo
 
-Start `pnpm demo` (`http://localhost:4173/`) and load `dist/` unpacked in Chrome:
-
-1. **Course Home (`/course.html`) & Week 3 Reading (`/`):** Show the launcher appearing on load, open the toolbar with `Alt+Shift+A`, dock it **Left/Right**, and show push-aside layout + keyboard navigation.
-2. **Typography, Reading Ruler & Position Preservation (`/`):** Scroll to Paragraph 12, enable **Text spacing** (adjust with arrow keys) and **Reading ruler** (move with arrow keys) — show Paragraph 12 staying put. Reload to prove persistence (`chrome.storage.local`).
-3. **Reading Mode, Sections & Progress (`/` or `/long-reading.html`):** Toggle **Reading mode** (clean sanitized single-column view keeping position), **Split into sections**, and **Reading progress** (progress bar + adjustable time estimate).
-4. **Instructions as Steps (`/instructions.html`) & Stop Motion (`/motion.html`):** Turn on **Instructions as steps** across all 3 instruction samples, then switch to `/motion.html` and toggle **Stop motion**.
-5. **Visual Sound Alerts (`/alerts.html`) & Lecturer Barrier Check (`/week-5.html`):** Trigger an audio alert and run **Check this page** to show the 5 planted barriers reported honestly with WCAG guidance.
-6. **Quiz Integrity (`/quiz.html`) & Clean Teardown (`/`):** Show quiz inputs stay untouched, then click **Reset all settings** (in-toolbar confirmation) and **Turn off on this site** to prove zero leftover styles or DOM nodes.
-7. **On-Demand Activation:** Open any normal web page and click the Chrome extension icon to show `activeTab` injection without `<all_urls>`.
+The timed, persona-led script, pre-flight checklist and fallbacks are in [demo-run-sheet.md](demo-run-sheet.md). Keep one demo flow there, not two.
 
 ## 4. Honest Delivery Status (for slides & Q&A)
 
