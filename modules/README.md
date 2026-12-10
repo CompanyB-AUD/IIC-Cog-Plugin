@@ -1,33 +1,20 @@
-# Feature team: what Core has ready
+# Feature modules: working against the shared Core
 
-Company A has not agreed the shared plan yet. Build against it anyway.
+Company A has not yet formally accepted ADR 0001 (#10), so the contract remains marked **Proposed**. The shared Core services and UI/UX's real `SharedToolbar` (`packages/core/src/ui/toolbar.tsx`) are implemented and wired into `extension/src/content.ts`.
 
-The toolbar you see is still a placeholder. The real toolbar belongs to the UI team. Your reading mode is not registered yet. That is your work.
+Seven Company B modules are currently registered in `extension/src/modules.ts`:
+`readingMode`, `chunking`, `focusModes`, `textSpacing`, `motion`, `alerts`, and `pageCheck`.
 
-## What you can use
+## What modules use from `@iic/core`
 
-Your feature is one object with `init`, `apply`, and `teardown`. The toolbar draws your controls from the `settings` and `controls` you declare. You do not build a second toolbar. You do not save settings yourself.
+Each feature exports one `IicModule` object (`apiVersion: 1`) with `init(ctx)`, `apply(settings)`, `teardown()`, and optional `onAction(id)`. The shared toolbar renders all controls from declared `settings` and `controls` descriptors — feature modules never build a second toolbar or write directly to `chrome.storage`.
 
-Ask for the text you should change with `contentRoot()`. That is the original reading, until you open a clean copy. `mainContent()` always stays the original page.
+- **Content targeting:** Use `ctx.detect.contentRoot()` for the text to adapt (switches automatically to the reading view when Reading Mode is open). Use `ctx.detect.mainContent()` for the original page's main text.
+- **Reading view events:** Emit `ctx.bus.emit('view:changed', { root: view })` after inserting a reading view, and `ctx.bus.emit('view:changed', { root: null })` when removing it.
+- **Reading position:** `ModuleRegistry.applyOne()` wraps `apply()` in `preservePlace`. Use `blocksIn(mainContent)` from `@iic/core` and stamp `data-iic-anchor` on a reading copy only (never on the live page).
+- **Scoped styling:** Change page styles only through `ctx.style.setToken()`, `ctx.style.addRules()`, and `ctx.style.removeRules()`. Rules are wrapped in `@layer iic` and removed automatically on teardown or module failure.
 
-When the clean copy is on the page, tell everyone:
-
-```ts
-ctx.bus.emit('view:changed', { root: view });
-```
-
-`view` must already be on the page. When you close the copy:
-
-```ts
-ctx.bus.emit('view:changed', { root: null });
-```
-
-`apply` already keeps the reader on the same paragraph. You do not add your own scroll for that. Number the blocks with `blocksIn` from `@iic/core`, and pass it the original reading from `mainContent()`. Do not pass the whole page. A course menu outside that reading is not a block, and counting it would land the reader on the wrong paragraph. On the clean copy only, stamp each block with `data-iic-anchor`. The value is that block's place in the `blocksIn` list, starting at 0. The same function counts `h1`, `h2`, `h3`, `h4`, `h5`, `h6`, `p`, `li`, `blockquote`, `pre`, `table`, and `figure`. Do not write that attribute on the live page. Put `data-iic-reading-view` on the copy itself.
-
-Change the page only through `ctx.style`. `setToken(name, null)` removes a token. `addRules` and `removeRules` turn a style sheet on and off. Core deletes what you added when the feature stops.
-
-You may set these tokens:
-
+Company B owned tokens:
 ```txt
 --iic-font-family
 --iic-line-height
@@ -38,8 +25,7 @@ You may set these tokens:
 --iic-motion
 ```
 
-You may read Company A tokens. You may not set them:
-
+Company A owned tokens (readable, not writable by owner `'B'`):
 ```txt
 --iic-font-scale
 --iic-fg
@@ -48,62 +34,14 @@ You may read Company A tokens. You may not set them:
 --iic-contrast-mode
 ```
 
-Put `!important` on any property that must beat the page. Core wraps your rules in `@layer iic`.
+## Connecting a new module
 
-There is no font menu yet. The permission is open. Your spacing feature adds the control.
+1. Export the module from `modules/b-cognitive/src/index.ts` (or a new workspace package depending on `@iic/core: "workspace:*"`).
+2. Import and add it to `MODULES` in `extension/src/modules.ts`.
+3. Add unit tests (including `teardown()` and idempotent `apply()` checks) under `modules/b-cognitive/test/`.
+4. Run `pnpm typecheck`, `pnpm test`, `pnpm build`, and `pnpm test:e2e`.
 
-## How to connect your feature
+## Known core limits
 
-1. Put the package at `modules/b-cognitive`. Name it `@iic/b-cognitive`. Depend on `@iic/core` with `workspace:*`. Export the feature from `src/index.ts`.
-2. In `extension/package.json`, add `"@iic/b-cognitive": "workspace:*"`.
-3. In `extension/src/modules.ts`, import it and add it to `MODULES`. Leave the line spacing sample in the list until your spacing feature replaces it.
-
-```ts
-import { readingMode } from '@iic/b-cognitive';
-
-export const MODULES: IicModule[] = [lineSpacingStub, readingMode];
-```
-
-4. From the repo folder, run `pnpm install`.
-5. Put tests in `modules/b-cognitive/test`. They run with `pnpm test`.
-
-The id looks like `b.reading-mode`. `owner` is `'B'`. `apiVersion` is `1`. The title says what the feature does, never who it is for.
-
-## Test it in Chrome
-
-From the repo folder, with Node 24 and pnpm ready:
-
-```sh
-pnpm install
-pnpm build
-pnpm demo
-```
-
-Leave `pnpm demo` running. The page is http://localhost:4173/
-
-In Chrome:
-
-1. Open `chrome://extensions`.
-2. Turn on Developer mode.
-3. Click Load unpacked and choose the `dist` folder in this repo. If it is already loaded, click the reload icon on that card.
-4. Open http://localhost:4173/
-5. A green **Reading tools** button sits at the bottom right. Click it.
-6. The panel says it is a development build. Turn **Wider line spacing** on. The lines of the reading get taller. Drag **Line spacing** and the lines change while you drag.
-7. Click **Reset this feature**. Wider line spacing turns off, the lines return to normal, and a note in the panel says the feature was reset.
-8. Turn wider line spacing on again. Scroll until paragraph 12 is at the top of the window. Paragraph 12 stays at the top.
-9. Click **Reset all settings**, then **Yes, reset everything**. Paragraph 12 stays at the top, and the lines return to normal.
-
-The paragraph that stays is the one at the top of the window.
-
-## Limits
-
-`preservePlace` only scrolls the window. If the reading scrolls inside a box, the reader is not kept on the same paragraph yet.
-
-Then stop the demo with Control C and run:
-
-```sh
-pnpm test
-pnpm test:e2e
-```
-
-You should see 37 passed, then 4 passed.
+- `preservePlace` scrolls the window (`window.scrollBy`). Content inside an inner scrollable container is not anchored yet.
+- Modules must not import from another feature module's private files; share state only through `ctx.bus` and `packages/core/src/contract.ts`.
