@@ -319,7 +319,11 @@ describe('SharedToolbar (#14)', () => {
 
     toolbar.setSettings({ 'b.spacing': { enabled: true, lineHeight: 1.5 } });
     await flush();
-    expect(shadow.querySelector('input[type="range"]')).not.toBeNull();
+    const slider = shadow.querySelector('input[type="range"]')!;
+    expect(slider).not.toBeNull();
+    // The slider speaks its own value; the visible copy must not be a second live region (#41).
+    expect(slider.getAttribute('aria-valuetext')).toBe('1.5x');
+    expect(shadow.querySelector('output')!.getAttribute('aria-hidden')).toBe('true');
   });
 
   it('shows an error notice and does not announce success when a setting save fails', async () => {
