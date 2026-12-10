@@ -40,8 +40,23 @@ const TOKENS = [
  * Text elements in the page's main reading, or in a clean reading copy from reading mode.
  * `:where()` keeps specificity at zero. The `!important` flags make the rules beat the page.
  */
-const SCOPE = ':where(main, [role="main"], article, [data-iic-reading-view])';
-const TEXT = ':where(p, li, dd, blockquote)';
+const READING = 'main, [role="main"], article, [data-iic-reading-view]';
+/** The reading, or the whole body when the page marks no reading (sign-in pages, simple sites). */
+const SCOPE = `:where(${READING}, body:not(:has(${READING})))`;
+/** Reading text and form labels. Buttons, inputs and menus keep the page's own spacing. */
+const TEXT = ':where(p, li, dd, blockquote, label)';
+
+export const MESSAGES = {
+  littleText:
+    'Text spacing changes reading text such as paragraphs, lists and form labels. This page has little of that, so you may see little change.',
+} as const;
+
+/** Whether the page has any text this module styles. Uses the same scope as the CSS. */
+function hasReadingText(doc: Document): boolean {
+  const roots = [...doc.querySelectorAll(READING)];
+  const scopes = roots.length > 0 ? roots : doc.body ? [doc.body] : [];
+  return scopes.some((r) => r.querySelector('p, li, dd, blockquote, label') !== null);
+}
 
 function css(width: Width, font: Font): string {
   const rules = [
@@ -60,7 +75,7 @@ function css(width: Width, font: Font): string {
 }`);
   }
   if (FONTS[font]) {
-    rules.push(`${SCOPE} :where(p, li, dd, blockquote, h1, h2, h3, h4, h5, h6) {
+    rules.push(`${SCOPE} :where(p, li, dd, blockquote, label, h1, h2, h3, h4, h5, h6) {
   font-family: var(--iic-font-family) !important;
 }`);
   }
@@ -73,6 +88,8 @@ function num(v: unknown, fallback: number): number {
 
 export function createTextSpacing() {
   let ctx: ModuleContext | null = null;
+  /** Say "little text here" once per time it is switched on, not on every slider move. */
+  let warned = false;
 
   function clear(): void {
     ctx?.style.removeRules(RULES);
@@ -131,6 +148,7 @@ export function createTextSpacing() {
       if (!ctx) return;
       if (settings.enabled !== true) {
         clear();
+        warned = false;
         return;
       }
       const width = (settings.lineWidth as Width) in LINE_WIDTHS ? (settings.lineWidth as Width) : 'medium';
@@ -142,10 +160,15 @@ export function createTextSpacing() {
       ctx.style.setToken('--iic-max-line-length', LINE_WIDTHS[width]);
       ctx.style.setToken('--iic-font-family', FONTS[font]);
       ctx.style.addRules(RULES, css(width, font));
+      if (!warned && typeof document !== 'undefined' && !hasReadingText(document)) {
+        warned = true;
+        ctx.notify(MESSAGES.littleText, 'info');
+      }
     },
 
     teardown() {
       clear();
+      warned = false;
       ctx = null;
     },
   });

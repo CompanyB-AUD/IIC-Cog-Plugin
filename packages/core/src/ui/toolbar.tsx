@@ -420,8 +420,9 @@ function ToolbarView({ state, actions, onToggle, onClose, onDismiss, announce, n
             </div>
           )}
 
-          <div class="iic-body">
-            {state.notices.length > 0 && (
+          {/* Outside the scrolling body, so a result (e.g. Check this page, at the bottom of the
+              list) is in view wherever the person has scrolled to. */}
+          {state.notices.length > 0 && (
               <ul class="iic-notices">
                 {state.notices.map((n) => (
                   <li key={n.id} class={`iic-notice iic-${n.kind}`}>
@@ -438,6 +439,7 @@ function ToolbarView({ state, actions, onToggle, onClose, onDismiss, announce, n
               </ul>
             )}
 
+          <div class="iic-body">
             {quickSwitches.length > 0 && (
               <div class="iic-quick-section">
                 <p class="iic-section-title">Quick switches</p>

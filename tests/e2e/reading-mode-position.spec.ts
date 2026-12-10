@@ -78,3 +78,27 @@ test('keeps the current paragraph visible when entering and leaving Reading Mode
 
   await context.close();
 });
+
+test('reading mode can scroll on a site that locks page scrolling (LinkedIn-style app shell)', async () => {
+  const context = await launch();
+  const page = context.pages()[0] ?? (await context.newPage());
+  await page.goto(DEMO);
+  // Lock the page the way app-shell sites do: html/body never scroll, an inner box does.
+  await page.addStyleTag({ content: 'html, body { overflow: hidden; height: 100%; }' });
+  await page.getByRole('button', { name: 'Reading tools', exact: true }).click();
+  const panel = page.getByRole('region', { name: 'Reading tools' });
+  await panel.getByRole('button', { name: 'Reading mode' }).evaluate((el: HTMLButtonElement) => el.click());
+  await expect(page.locator('[data-iic-reading-view]')).toHaveCount(1);
+
+  const last = page.locator('[data-iic-reading-view] p', { hasText: 'Paragraph thirty.' });
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+  const top = await last.evaluate((el) => el.getBoundingClientRect().top);
+  expect(top).toBeLessThan(await page.evaluate(() => window.innerHeight));
+
+  // Turning it off gives the page its own (locked) scrolling back.
+  await panel.getByRole('button', { name: 'Reading mode' }).evaluate((el: HTMLButtonElement) => el.click());
+  await expect(page.locator('[data-iic-reading-view]')).toHaveCount(0);
+  expect(await page.evaluate(() => getComputedStyle(document.body).overflow)).toBe('hidden');
+  await context.close();
+});

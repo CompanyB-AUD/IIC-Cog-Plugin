@@ -74,6 +74,17 @@ describe('SharedToolbar (#14)', () => {
     expect(document.getElementById(HOST_ID)?.shadowRoot?.activeElement).toBe(launcher);
   });
 
+  it('shows notices outside the scrolling settings, so a result is always in view', () => {
+    const toolbar = new SharedToolbar(document, makeActions(), []);
+    cleanups.push(() => toolbar.destroy());
+    toolbar.open();
+    toolbar.notify('Page check found 2 things.', 'warning');
+    const shadow = document.getElementById(HOST_ID)!.shadowRoot!;
+    const notices = shadow.querySelector('.iic-notices')!;
+    expect(notices.textContent).toContain('Page check found 2 things.');
+    expect(notices.closest('.iic-body')).toBeNull();
+  });
+
   it('hides the launcher while the panel is open so it never covers the panel', () => {
     const toolbar = new SharedToolbar(document, makeActions(), []);
     cleanups.push(() => toolbar.destroy());
