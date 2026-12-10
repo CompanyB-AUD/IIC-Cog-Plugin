@@ -207,13 +207,16 @@ describe('SharedToolbar (#14)', () => {
     const moreBtn = shadow.querySelector<HTMLButtonElement>('button.iic-disclosure-btn')!;
     expect(moreBtn.getAttribute('aria-expanded')).toBe('false');
 
+    // Spacing is switched on, so its slider and menu are shown.
+    toolbar.setSettings({ 'b.spacing': { enabled: true, lineHeight: 1.5, lineWidth: 'medium' } });
     moreBtn.click();
     await flush();
     expect(moreBtn.getAttribute('aria-expanded')).toBe('true');
 
-    // Groups appear in contract order (Reading, Focus, Tools) and empty groups (See, Hear) are hidden.
+    // Groups appear in contract order and empty groups are hidden. Reading mode is a quick
+    // switch, so it is not repeated under More settings and its Focus group is empty.
     const groupTitles = [...shadow.querySelectorAll('.iic-group-summary')].map((el) => el.textContent?.trim());
-    expect(groupTitles).toEqual(['Reading', 'Focus', 'Tools']);
+    expect(groupTitles).toEqual(['Reading', 'Tools']);
 
     // Select control updates value.
     const select = shadow.querySelector<HTMLSelectElement>('select')!;
@@ -227,22 +230,24 @@ describe('SharedToolbar (#14)', () => {
     expect(actions.runAction).toHaveBeenCalledWith('b.tools', 'scan');
   });
 
-  it('uses unique description ids for quick-switch and detailed copies', async () => {
-    const module = makeTestModule({
+  it('shows each quick switch once, not again under More settings', async () => {
+    const quick = makeTestModule({
       id: 'b.reading-mode',
       title: 'Reading mode',
       group: 'focus',
       settings: [{ key: 'enabled', type: 'boolean', default: false }],
       controls: [
-        {
-          kind: 'toggle',
-          setting: 'enabled',
-          label: 'Reading mode',
-          description: 'Simplify the page.',
-        },
+        { kind: 'toggle', setting: 'enabled', label: 'Reading mode', description: 'Simplify the page.' },
       ],
     });
-    const toolbar = new SharedToolbar(document, makeActions(), [module]);
+    const other = makeTestModule({
+      id: 'b.other',
+      title: 'Other feature',
+      group: 'focus',
+      settings: [{ key: 'enabled', type: 'boolean', default: false }],
+      controls: [{ kind: 'toggle', setting: 'enabled', label: 'Other feature', description: 'Something else.' }],
+    });
+    const toolbar = new SharedToolbar(document, makeActions(), [quick, other]);
     cleanups.push(() => toolbar.destroy());
     toolbar.open();
 
@@ -250,14 +255,48 @@ describe('SharedToolbar (#14)', () => {
     shadow.querySelector<HTMLButtonElement>('button.iic-disclosure-btn')!.click();
     await flush();
 
-    const descriptionIds = [...shadow.querySelectorAll<HTMLElement>('.iic-hint')].map(
-      (element) => element.id,
+    const labels = [...shadow.querySelectorAll('button[aria-pressed]')].map(
+      (el) => el.textContent ?? '',
     );
-    expect(descriptionIds).toHaveLength(2);
-    expect(new Set(descriptionIds).size).toBe(2);
-    for (const button of shadow.querySelectorAll<HTMLButtonElement>('button[aria-describedby]')) {
-      expect(shadow.getElementById(button.getAttribute('aria-describedby')!)).not.toBeNull();
+    expect(labels.filter((t) => t.includes('Reading mode'))).toHaveLength(1);
+    expect(labels.filter((t) => t.includes('Other feature'))).toHaveLength(1);
+    // Every description id is unique and every reference resolves.
+    const ids = [...shadow.querySelectorAll<HTMLElement>('.iic-hint')].map((el) => el.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const el of shadow.querySelectorAll<HTMLElement>('[aria-describedby]')) {
+      expect(shadow.getElementById(el.getAttribute('aria-describedby')!)).not.toBeNull();
     }
+  });
+
+  it("hides a feature's options while its main switch is off", async () => {
+    const spacing = makeTestModule({
+      id: 'b.spacing',
+      title: 'Spacing',
+      group: 'reading',
+      settings: [
+        { key: 'enabled', type: 'boolean', default: false },
+        { key: 'lineHeight', type: 'number', default: 1.5, min: 1, max: 2, step: 0.1 },
+      ],
+      controls: [
+        { kind: 'toggle', setting: 'enabled', label: 'Enable spacing' },
+        { kind: 'slider', setting: 'lineHeight', label: 'Line spacing', unit: 'x' },
+      ],
+    });
+    const toolbar = new SharedToolbar(document, makeActions(), [spacing]);
+    cleanups.push(() => toolbar.destroy());
+    toolbar.setSettings({ 'b.spacing': { enabled: false, lineHeight: 1.5 } });
+    toolbar.open();
+    const shadow = document.getElementById(HOST_ID)!.shadowRoot!;
+    await flush();
+    // With no quick switches registered, More settings starts open.
+    expect(shadow.querySelector('button.iic-disclosure-btn')!.getAttribute('aria-expanded')).toBe('true');
+
+    expect(shadow.querySelector('input[type="range"]')).toBeNull();
+    expect(shadow.textContent).toContain('Enable spacing');
+
+    toolbar.setSettings({ 'b.spacing': { enabled: true, lineHeight: 1.5 } });
+    await flush();
+    expect(shadow.querySelector('input[type="range"]')).not.toBeNull();
   });
 
   it('shows an error notice and does not announce success when a setting save fails', async () => {
@@ -401,6 +440,37 @@ describe('SharedToolbar (#14)', () => {
 
     toolbar.setProgress(null);
     expect(shadow.querySelector('.iic-progress-strip')).toBeNull();
+  });
+
+  it('shows a bar across the top of the page while the toolbar is closed and progress is on', async () => {
+    const toolbar = new SharedToolbar(document, makeActions(), []);
+    cleanups.push(() => toolbar.destroy());
+    const shadow = document.getElementById(HOST_ID)!.shadowRoot!;
+    expect(shadow.querySelector('.iic-page-progress')).toBeNull();
+
+    toolbar.setProgress({
+      percent: 30,
+      wordsRemaining: 140,
+      totalWords: 200,
+      minutesLeft: 1,
+      wpm: 200,
+      timeText: 'about 1 min left',
+      sectionText: null,
+      chunkActive: false,
+      hasPrevious: false,
+      hasNext: false,
+    });
+    await flush();
+    const page = shadow.querySelector<HTMLElement>('.iic-page-progress')!;
+    expect(page).not.toBeNull();
+    expect(page.getAttribute('aria-hidden')).toBe('true');
+    expect(page.textContent).toContain('30%');
+    expect(page.querySelector<HTMLElement>('.iic-page-progress-fill')!.style.width).toBe('30%');
+
+    // When the panel is open, its labelled strip takes over.
+    toolbar.open();
+    await flush();
+    expect(shadow.querySelector('.iic-page-progress')).toBeNull();
   });
 });
 

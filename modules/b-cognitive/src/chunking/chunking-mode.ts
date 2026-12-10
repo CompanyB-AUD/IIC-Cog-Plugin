@@ -11,6 +11,11 @@
  * without a separate event. Text, order and form state are never changed. Turning the
  * feature off, reset and teardown remove every attribute this module added.
  *
+ * Content between paragraphs that is not a reading block (a form, a video, an image, a note
+ * box) goes with the section of the paragraph before it, so each section shows its own media
+ * and fields instead of every one showing them all. Hiding uses `display: none`, which keeps
+ * anything typed into a field.
+ *
  * The attribute value is a token that changes on every start. If reading mode clones the page
  * while sections are hidden, stale copies of the attribute in the clone do not match the
  * current rule, so they hide nothing.
@@ -34,9 +39,47 @@ export const MESSAGES = {
   lastSection: 'This is the last section.',
 } as const;
 
+/** Never hidden: our own interface, and things that are not content. */
+const NOT_CONTENT = /^(SCRIPT|STYLE|TEMPLATE|NOSCRIPT|LINK|META)$/;
+
+/** A non-block element and the block it follows (-1 when it comes before every block). */
+interface Loose {
+  el: Element;
+  after: number;
+}
+
+/**
+ * Finds content between reading blocks that is not itself a block: the smallest elements that
+ * hold no block, walking down through wrappers that do hold blocks.
+ */
+export function looseContent(root: Element, blocks: Element[]): Loose[] {
+  const index = new Map(blocks.map((b, i) => [b, i]));
+  const holdsBlocks = new Set<Element>();
+  for (const b of blocks) {
+    for (let p = b.parentElement; p && p !== root; p = p.parentElement) holdsBlocks.add(p);
+  }
+  const out: Loose[] = [];
+  let last = -1;
+  const walk = (parent: Element) => {
+    for (const child of parent.children) {
+      const i = index.get(child);
+      if (i !== undefined) {
+        last = i;
+      } else if (holdsBlocks.has(child)) {
+        walk(child);
+      } else if (!NOT_CONTENT.test(child.tagName) && !child.id.startsWith('iic-') && !child.hasAttribute('data-iic-reading-view')) {
+        out.push({ el: child, after: last });
+      }
+    }
+  };
+  walk(root);
+  return out;
+}
+
 interface Active {
   root: Element;
   blocks: Element[];
+  loose: Loose[];
   plan: ChunkPlan;
   current: number;
   token: string;
@@ -73,11 +116,17 @@ export function createChunking() {
     if (!chunk) return;
     unmark();
     active.current = index;
-    active.blocks.forEach((el, i) => {
-      if (i >= chunk.start && i < chunk.end) return;
+    const hide = (el: Element) => {
       el.setAttribute(HIDDEN_ATTR, active!.token);
       active!.marked.push(el);
+    };
+    active.blocks.forEach((el, i) => {
+      if (i < chunk.start || i >= chunk.end) hide(el);
     });
+    for (const { el, after } of active.loose) {
+      const section = after < 0 ? 0 : chunkAt(active.plan, after);
+      if (section !== index) hide(el);
+    }
     ctx?.bus.emit('chunk:changed', positionOf(active.plan, index));
   }
 
@@ -113,7 +162,7 @@ export function createChunking() {
 
     const token = `s${++starts}`;
     ctx.style.addRules(RULES, `[${HIDDEN_ATTR}="${token}"] {\n  display: none !important;\n}`);
-    active = { root, blocks, plan, current: 0, token, marked: [] };
+    active = { root, blocks, loose: looseContent(root, blocks), plan, current: 0, token, marked: [] };
     const index = startingSection(blocks, plan, preferredKey);
     show(index);
 

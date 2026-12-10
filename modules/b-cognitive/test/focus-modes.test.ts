@@ -128,7 +128,7 @@ describe('module descriptor (what the toolbar renders)', () => {
   });
   it('the spotlight description tells people how to move it (the keys are otherwise invisible)', () => {
     const spot = createFocusModes(document).controls[1] as { description?: string } | undefined;
-    expect(spot?.description).toMatch(/Alt\+Shift/);
+    expect(spot?.description).toMatch(/Up and Down arrow keys/);
   });
 });
 
@@ -251,12 +251,12 @@ describe('Spotlight', () => {
     }
   });
 
-  it('does NOT react to plain arrows (they belong to the page and to screen readers)', async () => {
+  it('also moves with plain Down, the expected key', async () => {
     const { set } = await setup();
     await set('spotlight', true);
     const ev = press('ArrowDown', document.body, { altKey: false, shiftKey: false });
-    expect(current()).toBe($('h1'));
-    expect(ev.defaultPrevented).toBe(false);
+    expect(current()).not.toBe($('h1'));
+    expect(ev.defaultPrevented).toBe(true);
   });
 
   it('does NOT react while the user types in a field (AGENTS.md)', async () => {

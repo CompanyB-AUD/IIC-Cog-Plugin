@@ -105,10 +105,23 @@ export const TOOLBAR_CSS = `
   margin: 0;
 }
 
+.iic-quick-section {
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  border: 2px solid var(--iic-ui-accent);
+  border-radius: 8px;
+}
+
+.iic-section-hint {
+  margin: 2px 0 8px;
+  font-size: 13px;
+  color: var(--iic-ui-muted);
+}
+
 .iic-progress-strip {
-  padding: 10px 16px;
-  border-bottom: 1px solid var(--iic-ui-border-subtle);
-  background: var(--iic-ui-surface);
+  padding: 12px 16px;
+  border-bottom: 2px solid var(--iic-ui-accent);
+  background: #e7f3ec;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -120,14 +133,64 @@ export const TOOLBAR_CSS = `
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  font-size: 14px;
-  font-weight: 600;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--iic-ui-accent);
 }
 
+/* A thick, high-contrast bar: the track is outlined so the empty part is visible too. */
 .iic-progress-bar {
+  -webkit-appearance: none;
+  appearance: none;
   width: 100%;
-  height: 8px;
-  accent-color: var(--iic-ui-accent);
+  height: 14px;
+  border: 1px solid var(--iic-ui-accent);
+  border-radius: 7px;
+  background: #ffffff;
+  overflow: hidden;
+}
+.iic-progress-bar::-webkit-progress-bar {
+  background: #ffffff;
+  border-radius: 7px;
+}
+.iic-progress-bar::-webkit-progress-value {
+  background: var(--iic-ui-accent);
+  border-radius: 7px;
+}
+.iic-progress-bar::-moz-progress-bar {
+  background: var(--iic-ui-accent);
+}
+
+/* While the toolbar is closed: a bar across the top of the page, with the time left. */
+.iic-page-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 6px;
+  background: rgba(11, 93, 59, 0.15);
+  z-index: 2147483646;
+  pointer-events: none;
+}
+.iic-page-progress-fill {
+  height: 100%;
+  background: var(--iic-ui-accent);
+}
+.iic-page-progress-label {
+  position: absolute;
+  top: 8px;
+  right: 12px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--iic-ui-accent);
+  color: var(--iic-ui-accent-fg);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.iic-page-progress[data-dock="left"] .iic-page-progress-label {
+  right: auto;
+  left: 12px;
 }
 
 .iic-progress-nav {
