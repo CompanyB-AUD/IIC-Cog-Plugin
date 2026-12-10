@@ -1,6 +1,6 @@
 # @iic/b-cognitive — Company B cognitive-accessibility module
 
-Status: **#25 reading mode**, **#30 reading sections**, and **#27 focus aids** are integrated with the shared Core contract. #32 (step checklists) remains follow-up work.
+Status: **#25 reading mode**, **#30 reading sections**, and **#27 focus aids** are integrated with the shared Core contract. **#32 instructions as steps** is implemented on its branch and awaiting review (see `src/steps/README.md`); it is not accepted until the checks in `docs/testing/32-instructions-as-steps.md` are done.
 
 Written against the PROPOSED module contract (ADR 0001, PR #57). Company A has not agreed it yet.
 
@@ -23,6 +23,10 @@ If no main text is found (or under 100 characters), the module says so in plain 
 Turning it on splits the active readable content into labelled sections and shows one section at a time. The toolbar's Previous section and Next section actions move without wrapping and announce the new section. Heading structure is preferred; readings without useful headings fall back to groups of top-level blocks.
 
 The feature uses Core's `blocksIn()` numbering and follows `view:changed`, so it moves from the original page into Reading Mode and removes its markers from the old view. Per-run marker tokens keep attributes copied by Reading Mode inert. Turning the feature off or tearing the extension down removes every marker it owns and its Core-managed rule set.
+
+## Instructions as steps (`b.steps`, #32)
+
+Turns explicit numbered instructions (an `<ol>`, `1. 2. 3.` text, or "First … Then … Finally …") into a checklist of real checkboxes, with a **Show original** button. When the wording is unclear it changes nothing. Ticks are kept in memory only. Details and limits: `src/steps/README.md`.
 
 ## Pinned libraries
 
