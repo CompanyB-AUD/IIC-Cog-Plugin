@@ -763,7 +763,9 @@ function Slider(props: {
             });
           }}
         />
-        <output for={id}>
+        {/* <output> is a live region by default. The slider's aria-valuetext already speaks the
+            value, so hide this visual copy or screen readers say each value twice (#41). */}
+        <output for={id} aria-hidden="true">
           {local}
           {control.unit ?? ''}
         </output>
