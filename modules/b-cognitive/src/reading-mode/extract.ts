@@ -77,10 +77,12 @@ const LANG_TAG = /^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$/;
  * A false negative would wrongly block a page that parse() could have handled, so
  * parse()'s result is the only verdict we trust.
  */
-export function extractReadableContent(doc: Document): ExtractionResult {
+export function extractReadableContent(doc: Document, mainRoot?: Element | null): ExtractionResult {
   try {
     // 1. Blocks of the real page, in document order.
-    const originalBlocks = collectBlocks(doc);
+    const allOriginalBlocks = collectBlocks(doc);
+    const scopedBlocks = mainRoot ? collectBlocks(mainRoot) : null;
+    const originalBlocks = scopedBlocks && scopedBlocks.length > 0 ? scopedBlocks : allOriginalBlocks;
 
     // 2. Deep clone. Readability's docs: parse() "modifies the DOM"; pass a clone to
     //    protect the page. The clone is not attached to any window, so scripts in it
@@ -90,14 +92,25 @@ export function extractReadableContent(doc: Document): ExtractionResult {
     // 3. A deep clone has the same blocks in the same order. If not (should never
     //    happen), positions can't be trusted, so stop rather than guess.
     const cloneBlocks = collectBlocks(clone);
-    if (cloneBlocks.length !== originalBlocks.length) {
+    if (cloneBlocks.length !== allOriginalBlocks.length) {
       return {
         status: 'failed',
         reason: 'anchor-mismatch',
-        detail: `original has ${originalBlocks.length} blocks, clone has ${cloneBlocks.length}`,
+        detail: `original has ${allOriginalBlocks.length} blocks, clone has ${cloneBlocks.length}`,
       };
     }
-    cloneBlocks.forEach((block, i) => block.setAttribute(ANCHOR_ATTR, String(i)));
+    // Stamp each block with its index inside `originalBlocks` (`mainContent()` when present,
+    // per the shared core position contract) so sidebar menus outside main content do not
+    // shift anchor indices (#19).
+    if (scopedBlocks && scopedBlocks.length > 0) {
+      const indexByElement = new Map<Element, number>(scopedBlocks.map((el, i) => [el, i]));
+      allOriginalBlocks.forEach((origEl, i) => {
+        const anchorIndex = indexByElement.get(origEl);
+        if (anchorIndex !== undefined) cloneBlocks[i]?.setAttribute(ANCHOR_ATTR, String(anchorIndex));
+      });
+    } else {
+      cloneBlocks.forEach((block, i) => block.setAttribute(ANCHOR_ATTR, String(i)));
+    }
 
     // 3b. Accordion headings: <h3><button>Unit 1</button></h3>. Readability itself deletes
     //     <button> elements WITH their text (it treats them as page controls), which would
