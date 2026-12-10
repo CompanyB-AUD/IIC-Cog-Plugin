@@ -8,6 +8,7 @@ import {
   pageCheck,
   progress,
   readingMode,
+  readingRuler,
   textSpacing,
   steps,
 } from '@iic/b-cognitive';
@@ -25,6 +26,7 @@ describe('registered features', () => {
       pageCheck.id,
       progress.id,
       steps.id,
+      readingRuler.id,
     ]);
   });
 

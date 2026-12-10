@@ -8,3 +8,4 @@ export { alerts, createAlerts } from './alerts/alerts';
 export { pageCheck, createPageCheck } from './barriers';
 export { progress, createProgress } from './progress';
 export { steps, createSteps } from './steps';
+export { readingRuler, createReadingRuler } from './ruler';

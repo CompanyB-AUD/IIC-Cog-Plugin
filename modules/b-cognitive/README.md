@@ -58,3 +58,15 @@ Turns explicit numbered instructions (an `<ol>`, `1. 2. 3.` text, or "First … 
 - Company A still needs to agree the proposed apiVersion 1 contract.
 - Real-browser combinations with Company A modules still need end-to-end testing.
 - Confirm the `iic-` id prefix for plugin UI.
+
+## Reading ruler (`b.reading-ruler`, #29)
+
+Built to `docs/design/reading-ruler.md`, using its proposals for D1–D5. It highlights the line being read: a light tint with a 2 px line above and below, drawn over the page. It never changes the text, never takes clicks and is hidden from screen readers.
+
+- **Turn it on** with **Reading ruler**, a quick switch in Reading tools.
+- **Move it** with the mouse, or with the **Up** and **Down arrow keys**.
+- **The arrow keys stay with the page** when you are typing, or using a control that needs arrows (menus, sliders, video, radio buttons). They also stay with the toolbar while it has focus, and with any shortcut that uses Ctrl, Alt, Shift or Meta. Click into the reading to use the ruler again.
+- **Screen readers in browse mode keep the arrow keys.** The ruler is a visual aid only.
+- **Tables, figures and preformatted text** are highlighted as a whole block.
+- **It follows** reading mode, spacing changes, window resizing and sections. Its position is never saved.
+- **Turning it off removes everything**: the band, its styles, listeners and observers.

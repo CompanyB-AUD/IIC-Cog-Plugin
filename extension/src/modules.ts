@@ -6,6 +6,7 @@ import {
   motion,
   pageCheck,
   progress,
+  readingRuler,
   readingMode,
   textSpacing,
   steps,
@@ -25,4 +26,5 @@ export const MODULES: IicModule[] = [
   pageCheck,
   progress,
   steps,
+  readingRuler,
 ];
