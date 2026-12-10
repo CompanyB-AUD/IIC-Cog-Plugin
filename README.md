@@ -52,7 +52,19 @@ Load the extension in Chrome (version 120+):
 - [Module authoring guide](modules/README.md)
 - [ADR 0001: Shared architecture baseline](docs/adr/0001-development-baseline.md)
 - [Team ownership and task allocation](docs/team-ownership.md) and [Development plan](docs/development-plan.md)
-- [Sprint 1 requirements & MVP scope](https://github.com/CompanyB-AUD/IIC-Cog-Plugin/blob/sprint-1/docs/sprint-1/03-mvp-scope-and-epics.md)
+
+**Submission package (brief §6)**
+
+| Deliverable | Where |
+|---|---|
+| 1. Project proposal | [Sprint 1 overview](docs/sprint-1/README.md), [stakeholders and barriers](docs/sprint-1/01-stakeholders-and-barriers.md) |
+| 2. Requirements specification | [Personas](docs/sprint-1/02-personas.md), [MVP scope, epics and acceptance criteria](docs/sprint-1/03-mvp-scope-and-epics.md) |
+| 3. UX design package | [Mockups and interaction flows](docs/design/mockups.md), [toolbar wireframe](docs/design/toolbar-wireframe.html), [presets](docs/design/presets.md), [reading ruler](docs/design/reading-ruler.md) |
+| 4. Architecture package | [Architecture and APIs](docs/sprint-1/04-architecture-and-apis.md), [ADR 0001](docs/adr/0001-development-baseline.md), [release diagram](docs/release-candidate.md), [intelligent computing rationale](docs/design/intelligent-computing.md) |
+| 5. Working plugin | [Releases](https://github.com/CompanyB-AUD/IIC-Cog-Plugin/releases) |
+| 7. Testing and evaluation | [Evaluation report](docs/testing/evaluation-report.md) and [testing/](docs/testing/) |
+| 9. User and technical docs | [User guide](docs/user-guide.md), [developer guide](dev.md), [module authoring](modules/README.md) |
+| Ethics | [Ethical, legal and social responsibility](docs/ethics-and-legal.md) |
 
 ## Known limitations & current integration status
 
