@@ -7,6 +7,7 @@ import {
   motion,
   pageCheck,
   readingMode,
+  readingRuler,
   textSpacing,
   steps,
 } from '@iic/b-cognitive';
@@ -23,6 +24,7 @@ describe('registered features', () => {
       alerts.id,
       pageCheck.id,
       steps.id,
+      readingRuler.id,
     ]);
   });
 

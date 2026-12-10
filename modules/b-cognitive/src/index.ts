@@ -7,3 +7,4 @@ export { motion, createMotion } from './motion/motion';
 export { alerts, createAlerts } from './alerts/alerts';
 export { pageCheck, createPageCheck } from './barriers';
 export { steps, createSteps } from './steps';
+export { readingRuler, createReadingRuler } from './ruler';
