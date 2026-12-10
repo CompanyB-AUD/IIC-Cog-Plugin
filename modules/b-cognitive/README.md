@@ -1,6 +1,6 @@
 # @iic/b-cognitive — Company B cognitive-accessibility module
 
-Status: **#25 reading mode**, **#30 reading sections**, **#27 focus aids** and **#31 reading progress** are integrated with the shared Core contract. #32 (step checklists) remains follow-up work.
+Status: **#25 reading mode**, **#30 reading sections**, **#27 focus aids**, **#31 reading progress** and **#32 instructions as steps** are integrated with the shared Core contract.
 
 Written against the PROPOSED module contract (ADR 0001, PR #57). Company A has not agreed it yet.
 
@@ -29,6 +29,10 @@ The feature uses Core's `blocksIn()` numbering and follows `view:changed`, so it
 Turning it on adds a compact strip under the toolbar header: the current section, a progress bar and an estimated time left. A reading-speed slider (100–400 words per minute, default 200) changes the estimate. The strip is labelled with the section's heading and says "about N min left"; it reports position in the text, never comprehension.
 
 The module reuses `planChunks()` (#30) so there is one word count across chunking and progress. When sections are active it follows `chunk:changed`; otherwise it follows window scrolling. Time left is `(total words − words before the current section) ÷ chosen speed`, so the section being read is still counted. It follows `view:changed` into Reading Mode and emits `progress:changed` for the Core toolbar. It is off by default, adds nothing to the host page itself, and teardown removes its listeners and emits a null snapshot.
+
+## Instructions as steps (`b.steps`, #32)
+
+Turns explicit numbered instructions (an `<ol>`, `1. 2. 3.` text, or "First … Then … Finally …") into a checklist of real checkboxes, with a **Show original** button. When the wording is unclear it changes nothing. Ticks are kept in memory only. Details and limits: `src/steps/README.md`.
 
 ## Pinned libraries
 

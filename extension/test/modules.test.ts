@@ -9,6 +9,7 @@ import {
   progress,
   readingMode,
   textSpacing,
+  steps,
 } from '@iic/b-cognitive';
 import { MODULES } from '../src/modules';
 
@@ -23,6 +24,7 @@ describe('registered features', () => {
       alerts.id,
       pageCheck.id,
       progress.id,
+      steps.id,
     ]);
   });
 

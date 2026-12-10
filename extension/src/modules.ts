@@ -8,6 +8,7 @@ import {
   progress,
   readingMode,
   textSpacing,
+  steps,
 } from '@iic/b-cognitive';
 
 /**
@@ -23,4 +24,5 @@ export const MODULES: IicModule[] = [
   alerts,
   pageCheck,
   progress,
+  steps,
 ];
