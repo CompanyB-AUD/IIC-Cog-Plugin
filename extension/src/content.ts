@@ -18,6 +18,8 @@ import { MODULES } from './modules';
 declare global {
   interface Window {
     __iicBooted?: boolean;
+    /** Set by the service worker when the toolbar icon loaded the tools into this tab (#15). */
+    __iicOpenOnBoot?: boolean;
   }
 }
 
@@ -75,6 +77,12 @@ async function boot(): Promise<void> {
     if (sender.id !== chrome.runtime.id || !isExtensionMessage(message)) return;
     toolbar?.toggle();
   });
+
+  // Loaded by a click on the toolbar icon: open the toolbar the user asked for.
+  if (window.__iicOpenOnBoot) {
+    window.__iicOpenOnBoot = false;
+    toolbar.toggle();
+  }
 }
 
 void boot().catch((err) => console.error('[iic] failed to start', err));

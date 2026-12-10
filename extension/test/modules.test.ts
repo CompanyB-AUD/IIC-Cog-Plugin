@@ -1,16 +1,27 @@
 import { describe, expect, it } from 'vitest';
 import { API_VERSION } from '@iic/core';
-import { chunking, focusModes, progress, readingMode } from '@iic/b-cognitive';
-import { lineSpacingStub } from '@iic/core/stubs/line-spacing-stub';
+import {
+  alerts,
+  chunking,
+  focusModes,
+  motion,
+  pageCheck,
+  progress,
+  readingMode,
+  textSpacing,
+} from '@iic/b-cognitive';
 import { MODULES } from '../src/modules';
 
 describe('registered features', () => {
-  it('registers the core stand-in and the real Company B reading features', () => {
+  it('registers the real Company B features (the line spacing stand-in is retired: #28 replaced it)', () => {
     expect(MODULES.map((module) => module.id)).toEqual([
-      lineSpacingStub.id,
       readingMode.id,
       chunking.id,
       focusModes.id,
+      textSpacing.id,
+      motion.id,
+      alerts.id,
+      pageCheck.id,
       progress.id,
     ]);
   });
