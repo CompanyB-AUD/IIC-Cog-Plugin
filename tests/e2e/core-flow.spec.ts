@@ -65,7 +65,9 @@ test('install → open toolbar → change setting → save → restart → reset
 
   // 2. Open the toolbar; focus moves into it and page is pushed aside.
   await launcher.click();
-  await expect(launcher).toHaveAttribute('aria-expanded', 'true');
+  // The launcher steps aside while the panel is open so it never covers the panel.
+  await expect(page.getByRole('region', { name: 'Reading tools' })).toBeVisible();
+  await expect(launcher).toBeHidden();
   const panel = page.getByRole('region', { name: 'Reading tools' });
   await expect(panel).toBeVisible();
   await expect(panel.getByRole('button', { name: 'Close reading tools' })).toBeFocused();
