@@ -5,7 +5,7 @@ import {
   chromeStorageArea,
   type ModuleSettings,
 } from '@iic/core';
-import { PlaceholderToolbar } from '@iic/core/ui/placeholder-toolbar';
+import { SharedToolbar } from '@iic/core/ui/toolbar';
 import { isExtensionMessage } from './messages';
 import { MODULES } from './modules';
 
@@ -18,6 +18,8 @@ import { MODULES } from './modules';
 declare global {
   interface Window {
     __iicBooted?: boolean;
+    /** Set by the service worker when the toolbar icon loaded the tools into this tab (#15). */
+    __iicOpenOnBoot?: boolean;
   }
 }
 
@@ -32,17 +34,18 @@ async function boot(): Promise<void> {
   if (!doc.enabledGlobally || doc.disabledSites.includes(location.hostname)) return;
 
   const styles = new StyleService(document);
-  let toolbar: PlaceholderToolbar | null = null;
+  let toolbar: SharedToolbar | null = null;
   const registry = new ModuleRegistry(prefs, styles, {
     notify: (message, kind) => toolbar?.notify(message, kind),
     announce: (message) => toolbar?.announce(message),
   });
   for (const m of MODULES) registry.register(m);
 
-  toolbar = new PlaceholderToolbar(document, {
+  toolbar = new SharedToolbar(document, {
     setValue: (id, key, value) => prefs.setValue(id, key, value),
     resetModule: (id) => prefs.resetModule(id),
     resetAll: () => prefs.resetAll(),
+    runAction: (id, actionId) => registry.runAction(id, actionId),
   }, registry.list());
 
   const settingsSnapshot = (): Record<string, ModuleSettings> =>
@@ -67,6 +70,12 @@ async function boot(): Promise<void> {
     if (sender.id !== chrome.runtime.id || !isExtensionMessage(message)) return;
     toolbar?.toggle();
   });
+
+  // Loaded by a click on the toolbar icon: open the toolbar the user asked for.
+  if (window.__iicOpenOnBoot) {
+    window.__iicOpenOnBoot = false;
+    toolbar.toggle();
+  }
 }
 
 void boot().catch((err) => console.error('[iic] failed to start', err));

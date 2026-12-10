@@ -1,21 +1,30 @@
-import { TOGGLE_TOOLBAR, type ExtensionMessage } from './messages';
+import contentScript from './content-on-demand.ts?script&iife';
+import { UNAVAILABLE_TITLE, toggleInTab, type ToggleApi } from './toggle';
 
 /**
- * Service worker: no DOM and no long-lived state. It only forwards the keyboard
- * command and toolbar-icon click to the active tab's content script.
+ * Service worker: no DOM and no long-lived state. It only handles the toolbar icon and the
+ * keyboard shortcut for the active tab. See toggle.ts for what they do (#15).
  */
+const api: ToggleApi = {
+  send: (tabId, message) => chrome.tabs.sendMessage(tabId, message),
+  markOpenOnBoot: (tabId) =>
+    chrome.scripting.executeScript({
+      target: { tabId },
+      func: () => {
+        (window as Window & { __iicOpenOnBoot?: boolean }).__iicOpenOnBoot = true;
+      },
+    }),
+  injectScript: (tabId) => chrome.scripting.executeScript({ target: { tabId }, files: [contentScript] }),
+  markUnavailable: async (tabId) => {
+    await chrome.action.setBadgeText({ tabId, text: '–' });
+    await chrome.action.setTitle({ tabId, title: UNAVAILABLE_TITLE });
+  },
+};
+
 async function toggleInActiveTab(tabId?: number): Promise<void> {
   const id = tabId ?? (await chrome.tabs.query({ active: true, currentWindow: true }))[0]?.id;
   if (id === undefined) return;
-  const message: ExtensionMessage = { type: TOGGLE_TOOLBAR };
-  try {
-    await chrome.tabs.sendMessage(id, message);
-  } catch {
-    // No content script on this page (unsupported or not yet enabled). Running on
-    // other pages and the "can't run here" message arrive with #13/#15.
-    await chrome.action.setBadgeText({ tabId: id, text: '–' });
-    await chrome.action.setTitle({ tabId: id, title: 'Reading tools are not available on this page yet' });
-  }
+  await toggleInTab(api, id);
 }
 
 chrome.commands.onCommand.addListener((command, tab) => {
