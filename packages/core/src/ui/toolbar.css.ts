@@ -51,6 +51,17 @@ export const TOOLBAR_CSS = `
   cursor: pointer;
 }
 
+.iic-launcher[hidden] {
+  display: none;
+}
+
+/* A ring that shows on any page colour: white gap, then a thick focus-blue outline. */
+.iic-root .iic-launcher:focus-visible {
+  outline: 4px solid var(--iic-ui-focus);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 3px #ffffff, 0 4px 14px rgba(0, 0, 0, 0.22);
+}
+
 .iic-launcher[data-dock="left"] {
   left: 16px;
   right: auto;

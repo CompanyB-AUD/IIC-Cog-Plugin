@@ -588,6 +588,10 @@ function ToolbarView({ state, actions, onToggle, onClose, onDismiss, announce, n
         type="button"
         class="iic-launcher"
         data-dock={state.dock}
+        // Hidden while the panel is open so it never covers the panel's controls; the panel has
+        // its own Close button and Escape, and focus comes back here when it closes.
+        hidden={state.open}
+        title="Reading tools (Alt+Shift+A)"
         aria-label="Reading tools"
         aria-expanded={state.open}
         aria-controls="iic-panel"

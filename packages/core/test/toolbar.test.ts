@@ -74,6 +74,18 @@ describe('SharedToolbar (#14)', () => {
     expect(document.getElementById(HOST_ID)?.shadowRoot?.activeElement).toBe(launcher);
   });
 
+  it('hides the launcher while the panel is open so it never covers the panel', () => {
+    const toolbar = new SharedToolbar(document, makeActions(), []);
+    cleanups.push(() => toolbar.destroy());
+    const launcher = document.getElementById(HOST_ID)!.shadowRoot!.querySelector<HTMLButtonElement>('.iic-launcher')!;
+    expect(launcher.hidden).toBe(false);
+    toolbar.open();
+    expect(launcher.hidden).toBe(true);
+    toolbar.close();
+    expect(launcher.hidden).toBe(false);
+    expect(document.getElementById(HOST_ID)!.shadowRoot!.activeElement).toBe(launcher);
+  });
+
   it('applies and restores push-aside marginRight on open, close, and destroy', () => {
     Object.defineProperty(window, 'innerWidth', { value: 1024, configurable: true });
     document.documentElement.style.marginRight = '12px';
