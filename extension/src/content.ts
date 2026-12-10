@@ -46,19 +46,26 @@ async function boot(): Promise<void> {
     resetModule: (id) => prefs.resetModule(id),
     resetAll: () => prefs.resetAll(),
     runAction: (id, actionId) => registry.runAction(id, actionId),
+    setDock: (dock) => prefs.setToolbarDock(dock),
   }, registry.list());
 
   const settingsSnapshot = (): Record<string, ModuleSettings> =>
     Object.fromEntries(registry.list().map((m) => [m.id, prefs.getModule(m.id)]));
 
+  registry.on('progress:changed', (snapshot) => {
+    toolbar?.setProgress(snapshot);
+  });
+
   await registry.start();
+  toolbar.setDock(doc.toolbarDock);
   toolbar.setSettings(settingsSnapshot());
 
   // One path for every change: this tab's own saves and other tabs' saves both
   // arrive here, so all open tabs stay in sync.
   let previous = JSON.stringify(settingsSnapshot());
-  prefs.subscribe(() => {
+  prefs.subscribe((nextDoc) => {
     const current = settingsSnapshot();
+    toolbar?.setDock(nextDoc.toolbarDock);
     toolbar?.setSettings(current);
     const serialised = JSON.stringify(current);
     if (serialised === previous) return;
