@@ -7,6 +7,7 @@ import {
   pageCheck,
   readingMode,
   textSpacing,
+  steps,
 } from '@iic/b-cognitive';
 import { lineSpacingStub } from '@iic/core/stubs/line-spacing-stub';
 
@@ -23,4 +24,5 @@ export const MODULES: IicModule[] = [
   motion,
   alerts,
   pageCheck,
+  steps,
 ];

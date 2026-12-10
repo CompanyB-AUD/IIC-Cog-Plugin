@@ -8,6 +8,7 @@ import {
   pageCheck,
   readingMode,
   textSpacing,
+  steps,
 } from '@iic/b-cognitive';
 import { lineSpacingStub } from '@iic/core/stubs/line-spacing-stub';
 import { MODULES } from '../src/modules';
@@ -23,6 +24,7 @@ describe('registered features', () => {
       motion.id,
       alerts.id,
       pageCheck.id,
+      steps.id,
     ]);
   });
 
