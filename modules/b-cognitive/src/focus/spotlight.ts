@@ -71,7 +71,7 @@ export function createSpotlight(deps: SpotlightDeps): Spotlight {
     return rect.bottom > 0 && rect.top < height;
   }
 
-  /** Keyboard commands: Alt+Shift+Down / Up (see navigation.ts for why those keys). */
+  /** Keyboard commands: Up / Down, or Alt+Shift+Up / Down (see navigation.ts for the rules). */
   function onKeyDown(event: KeyboardEvent) {
     const direction = matchSpotlightKey(event);
     if (!direction || !active || !root) return;

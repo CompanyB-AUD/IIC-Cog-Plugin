@@ -118,10 +118,24 @@ describe('matchSpotlightKey', () => {
     expect(matchSpotlightKey(key({ key: 'ArrowDown' }))).toBe('next');
     expect(matchSpotlightKey(key({ key: 'ArrowUp' }))).toBe('previous');
   });
-  it('ignores plain arrows, which belong to the page and to screen readers', () => {
-    expect(matchSpotlightKey(key({ altKey: false, shiftKey: false }))).toBeNull();
+  it('also takes plain Up and Down, the expected keys', () => {
+    expect(matchSpotlightKey(key({ altKey: false, shiftKey: false }))).toBe('next');
+    expect(matchSpotlightKey(key({ key: 'ArrowUp', altKey: false, shiftKey: false }))).toBe('previous');
   });
-  it('needs BOTH Alt and Shift, so it never shadows Alt+Arrow (browser history) or Shift+Arrow (selection)', () => {
+  it('leaves plain arrows to the reading ruler when it is on, but Alt+Shift still works', () => {
+    document.body.innerHTML = '<div id="iic-ruler-band"></div><p id="t">text</p>';
+    const target = document.getElementById('t');
+    expect(matchSpotlightKey(key({ altKey: false, shiftKey: false, target }))).toBeNull();
+    expect(matchSpotlightKey(key({ target }))).toBe('next');
+  });
+  it('leaves arrows alone inside the toolbar and in media players', () => {
+    for (const html of ['<div id="iic-toolbar-host"><button>x</button></div>', '<video controls></video>']) {
+      document.body.innerHTML = html;
+      const target = document.body.querySelector('button, video');
+      expect(matchSpotlightKey(key({ altKey: false, shiftKey: false, target }))).toBeNull();
+    }
+  });
+  it('never takes Alt+Arrow alone (browser history) or Shift+Arrow alone (selection)', () => {
     expect(matchSpotlightKey(key({ shiftKey: false }))).toBeNull();
     expect(matchSpotlightKey(key({ altKey: false }))).toBeNull();
   });

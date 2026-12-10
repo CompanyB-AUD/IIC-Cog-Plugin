@@ -330,7 +330,8 @@ interface ViewProps {
 
 function ToolbarView({ state, actions, onToggle, onClose, onDismiss, announce, notify }: ViewProps) {
   const quickSwitches = state.modules.filter((m) => QUICK_SWITCH_MODULES.has(m.id));
-  const groups = groupModules(state.modules);
+  // A quick switch is shown once, in the first view, not again under More settings.
+  const groups = groupModules(state.modules.filter((m) => !QUICK_SWITCH_MODULES.has(m.id)));
   // If no quick switches are registered yet, expand More settings so the panel isn't empty.
   const [moreOpen, setMoreOpen] = useState(quickSwitches.length === 0);
 
@@ -438,8 +439,9 @@ function ToolbarView({ state, actions, onToggle, onClose, onDismiss, announce, n
             )}
 
             {quickSwitches.length > 0 && (
-              <div>
+              <div class="iic-quick-section">
                 <p class="iic-section-title">Quick switches</p>
+                <p class="iic-section-hint">One tap to turn these on or off.</p>
                 {quickSwitches.map((m) => {
                   const toggleControl = m.controls.find((c) => c.kind === 'toggle');
                   if (!toggleControl) return null;
@@ -471,6 +473,7 @@ function ToolbarView({ state, actions, onToggle, onClose, onDismiss, announce, n
                   <span>More settings</span>
                   <span aria-hidden="true">{moreOpen ? '▾' : '▸'}</span>
                 </button>
+                <p class="iic-section-hint">Other features, and the options for each one.</p>
 
                 {moreOpen && (
                   <div id="iic-more-settings">
@@ -482,7 +485,7 @@ function ToolbarView({ state, actions, onToggle, onClose, onDismiss, announce, n
                         {modules.map((m) => (
                           <fieldset key={m.id} class="iic-module">
                             <legend>{m.title}</legend>
-                            {m.controls.map((c) => (
+                            {visibleControls(m, state.settings[m.id] ?? {}).map((c) => (
                               <Control
                                 key={controlKey(c)}
                                 module={m}
@@ -568,6 +571,17 @@ function ToolbarView({ state, actions, onToggle, onClose, onDismiss, announce, n
             </div>
           </footer>
         </section>
+      )}
+
+      {state.progress && !state.open && (
+        // Visual only: the same information is in the panel's labelled progress strip.
+        <div class="iic-page-progress" aria-hidden="true" data-dock={state.dock}>
+          <div class="iic-page-progress-fill" style={{ width: `${Math.max(0, Math.min(100, state.progress.percent))}%` }} />
+          <span class="iic-page-progress-label">
+            {state.progress.sectionText ? `${state.progress.sectionText} · ` : `${state.progress.percent}% · `}
+            {state.progress.timeText}
+          </span>
+        </div>
       )}
 
       <button
@@ -884,6 +898,17 @@ function groupModules(modules: IicModule[]): [ModuleGroup, IicModule[]][] {
   return GROUP_ORDER.map(
     (g) => [g, modules.filter((m) => m.group === g)] as [ModuleGroup, IicModule[]],
   ).filter(([, ms]) => ms.length > 0);
+}
+
+/**
+ * A feature's sliders, menus and buttons only matter while it is on, so they are shown only
+ * then (team feedback, 2026-12-10). The feature's first toggle is its main switch; its other
+ * toggles (Focus aids has two) are always shown. Features with no toggle show everything.
+ */
+export function visibleControls(m: IicModule, settings: ModuleSettings): ControlDescriptor[] {
+  const main = m.controls.find((c) => c.kind === 'toggle');
+  if (!main || main.kind !== 'toggle' || settings[main.setting] === true) return m.controls;
+  return m.controls.filter((c) => c.kind === 'toggle');
 }
 
 function controlKey(c: ControlDescriptor): string {

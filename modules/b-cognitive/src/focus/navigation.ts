@@ -104,23 +104,35 @@ export type SpotlightKeyEvent = Pick<
 /**
  * Decide whether a key press is a spotlight command.
  *
- *   Alt + Shift + ArrowDown  -> next block
- *   Alt + Shift + ArrowUp    -> previous block
+ *   ArrowDown or Alt + Shift + ArrowDown  -> next block
+ *   ArrowUp   or Alt + Shift + ArrowUp    -> previous block
  *
- * Design rules this follows (see docs/design/mockups.md section 7 and ADR 0001 D8):
- *  - A modifier combination, never a single character (WCAG 2.1.4). It sits beside the
- *    toolbar's own Alt+Shift+A.
- *  - Needs BOTH Alt and Shift so it never shadows Alt+Arrow (browser back/forward) or
- *    Shift+Arrow (extending a text selection).
- *  - Ignored while typing, while another handler already used the key, and during IME
- *    composition.
+ * Plain Up/Down are the expected keys (team feedback, 2026-12-10), the same keys as the
+ * reading ruler (#29). Alt+Shift still works, for anyone used to it. Rules:
+ *  - Never a single character (WCAG 2.1.4). Never Alt+Arrow alone (browser back/forward)
+ *    or Shift+Arrow alone (extending a text selection), and never with Ctrl or Meta.
+ *  - Ignored while typing, in controls that use arrow keys, inside the plugin's own toolbar,
+ *    while another handler already used the key, and during IME composition.
+ *  - Screen readers in browse mode keep the arrow keys to themselves, so they are unaffected.
+ *  - When the reading ruler is on, plain arrows belong to the ruler (one band, one meaning);
+ *    Alt+Shift still moves the spotlight.
  *  - Escape is NOT used: on the host page Escape belongs to the page (menus, dialogs).
  */
 export function matchSpotlightKey(e: SpotlightKeyEvent): SpotlightDirection | null {
-  if (e.defaultPrevented || e.isComposing) return null;
-  if (!e.altKey || !e.shiftKey || e.ctrlKey || e.metaKey) return null;
+  if (e.defaultPrevented || e.isComposing || e.ctrlKey || e.metaKey) return null;
+  const plain = !e.altKey && !e.shiftKey;
+  const combo = e.altKey && e.shiftKey;
+  if (!plain && !combo) return null;
   if (isTypingTarget(e.target)) return null;
+  const el = e.target as Element | null;
+  if (typeof el?.closest === 'function' && el.closest('[id^="iic-"], video, audio, [role="menubar"], [role="radiogroup"], [role="application"]')) {
+    return null;
+  }
+  if (plain && el?.ownerDocument?.getElementById(RULER_BAND_ID)) return null;
   if (e.key === 'ArrowDown') return 'next';
   if (e.key === 'ArrowUp') return 'previous';
   return null;
 }
+
+/** The reading ruler's band (#29). Its presence means the ruler is on and owns plain arrows. */
+const RULER_BAND_ID = 'iic-ruler-band';

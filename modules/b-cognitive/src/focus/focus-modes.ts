@@ -82,7 +82,7 @@ export function createFocusModes(doc?: Document) {
         setting: 'spotlight',
         label: 'Spotlight',
         // The keys are invisible otherwise, so the description is where people learn them.
-        description: 'Dim everything except the part you are reading. Move it with Alt+Shift+Up and Alt+Shift+Down.',
+        description: 'Dim everything except the part you are reading. Move it with the Up and Down arrow keys.',
       },
     ],
 

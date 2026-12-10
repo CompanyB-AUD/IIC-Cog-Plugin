@@ -161,6 +161,25 @@ describe('b.chunking module', () => {
     expect(input.hasAttribute(HIDDEN_ATTR)).toBe(false);
   });
 
+  it('shows a form, video or note only with the section it sits in, keeping what was typed', async () => {
+    const { setEnabled, action } = await setup();
+    const form = document.querySelector('form')!;
+    const input = document.querySelector<HTMLInputElement>('input[name="q"]')!;
+    const hiddenNow = (el: Element) => isHidden(el);
+    await setEnabled(true); // section 1 (Week 3): the form belongs to Method, so it is hidden
+    expect(hiddenNow(form)).toBe(true);
+    await action('next');
+    await action('next'); // Method
+    expect(hiddenNow(form)).toBe(false);
+    input.value = 'typed in section 3';
+    await action('next'); // Task
+    expect(hiddenNow(form)).toBe(true);
+    await action('previous');
+    expect(input.value).toBe('typed in section 3');
+    await setEnabled(false);
+    expect(form.hasAttribute(HIDDEN_ATTR)).toBe(false);
+  });
+
   it('asks to turn the feature on when Next is pressed while it is off', async () => {
     const { action, announced } = await setup();
     await action('next');
