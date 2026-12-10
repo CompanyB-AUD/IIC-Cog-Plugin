@@ -139,6 +139,13 @@ export class ModuleRegistry {
     this.tokensSet.delete(m.id);
   }
 
+  on<E extends keyof BusEvents>(event: E, fn: (payload: BusEvents[E]) => void): () => void {
+    const set = this.busListeners.get(event) ?? new Set<Listener>();
+    set.add(fn as Listener);
+    this.busListeners.set(event, set);
+    return () => set.delete(fn as Listener);
+  }
+
   private emit<E extends keyof BusEvents>(event: E, payload: BusEvents[E]): void {
     if (event === 'view:changed') this.viewRoot = (payload as BusEvents['view:changed']).root;
     for (const fn of this.busListeners.get(event) ?? []) {
@@ -158,12 +165,7 @@ export class ModuleRegistry {
         set: (key, value) => this.prefs.setValue(m.id, key, value),
       },
       bus: {
-        on: (event, fn) => {
-          const set = this.busListeners.get(event) ?? new Set<Listener>();
-          set.add(fn as Listener);
-          this.busListeners.set(event, set);
-          return () => set.delete(fn as Listener);
-        },
+        on: (event, fn) => this.on(event, fn),
         emit: (event, payload) => this.emit(event, payload),
       },
       style: {

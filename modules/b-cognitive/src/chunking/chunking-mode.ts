@@ -64,6 +64,7 @@ export function createChunking() {
     unmark();
     active = null;
     ctx?.style.removeRules(RULES);
+    ctx?.bus.emit('chunk:changed', null);
   }
 
   function show(index: number): void {
@@ -77,6 +78,7 @@ export function createChunking() {
       el.setAttribute(HIDDEN_ATTR, active!.token);
       active!.marked.push(el);
     });
+    ctx?.bus.emit('chunk:changed', positionOf(active.plan, index));
   }
 
   /** Section to open on: the one holding keyboard focus, else the first visible block, else the first. */

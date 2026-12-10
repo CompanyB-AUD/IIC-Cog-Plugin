@@ -5,8 +5,11 @@ import {
   focusModes,
   motion,
   pageCheck,
+  progress,
+  readingRuler,
   readingMode,
   textSpacing,
+  steps,
 } from '@iic/b-cognitive';
 
 /**
@@ -21,4 +24,7 @@ export const MODULES: IicModule[] = [
   motion,
   alerts,
   pageCheck,
+  progress,
+  steps,
+  readingRuler,
 ];

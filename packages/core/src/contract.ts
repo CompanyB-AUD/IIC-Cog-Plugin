@@ -47,6 +47,35 @@ export type StyleToken =
   | '--iic-focus-ring'
   | '--iic-motion';
 
+/**
+ * PROPOSED CHANGE (#30/#31): chunk and progress payloads for the shared toolbar.
+ * `ChunkProgress` has the same shape as #30's `ChunkPosition`; these payloads stay
+ * inside the content script and are never forwarded to the service worker.
+ */
+export interface ChunkProgress {
+  index: number;
+  total: number;
+  label: string;
+  hasPrevious: boolean;
+  hasNext: boolean;
+  wordsBefore: number;
+  wordsThrough: number;
+  totalWords: number;
+}
+
+export interface ProgressSnapshot {
+  percent: number;
+  wordsRemaining: number;
+  totalWords: number;
+  minutesLeft: number;
+  wpm: number;
+  timeText: string;
+  sectionText: string | null;
+  chunkActive: boolean;
+  hasPrevious: boolean;
+  hasNext: boolean;
+}
+
 export interface BusEvents {
   'prefs:changed': { moduleId: string; settings: ModuleSettings };
   'page:ready': { url: string };
@@ -56,6 +85,8 @@ export interface BusEvents {
    * `root` is the new text element, already on the page. `null` means use the page's own text.
    */
   'view:changed': { root: Element | null };
+  'chunk:changed': ChunkProgress | null;
+  'progress:changed': ProgressSnapshot | null;
 }
 
 export type LifecyclePhase = 'init' | 'apply' | 'teardown' | 'action';

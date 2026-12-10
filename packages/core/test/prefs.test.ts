@@ -133,7 +133,19 @@ describe('PrefsStore', () => {
     await store.load();
     await store.setValue('b.spacing', 'enabled', true);
     expect(Object.keys(storage.data)).toEqual([PREFS_KEY]);
-    expect(Object.keys(storage.data[PREFS_KEY] as object).sort()).toEqual(['activePreset', 'disabledSites', 'enabledGlobally', 'modules', 'revision', 'schemaVersion', 'writer']);
+    expect(Object.keys(storage.data[PREFS_KEY] as object).sort()).toEqual(['activePreset', 'disabledSites', 'enabledGlobally', 'modules', 'revision', 'schemaVersion', 'toolbarDock', 'writer']);
+  });
+
+  it('persists toolbarDock and resets it to right on resetAll', async () => {
+    const storage = new FakeStorage();
+    const store = new PrefsStore(storage, descriptors);
+    await store.load();
+    expect(store.snapshot().toolbarDock).toBe('right');
+    await store.setToolbarDock('left');
+    expect(store.snapshot().toolbarDock).toBe('left');
+    await expect(store.setToolbarDock('top' as 'left')).rejects.toThrow(/Invalid toolbar dock/);
+    await store.resetAll();
+    expect(store.snapshot().toolbarDock).toBe('right');
   });
 
   it('both tabs agree with storage when their saves overlap', async () => {

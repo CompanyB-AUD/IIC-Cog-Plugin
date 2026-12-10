@@ -13,6 +13,8 @@ import type { ModuleSettings, SettingDescriptor, SettingValue } from './contract
 export const PREFS_KEY = 'iic.prefs';
 export const SCHEMA_VERSION = 1;
 
+export type ToolbarDock = 'left' | 'right';
+
 export interface PrefsDocument {
   schemaVersion: typeof SCHEMA_VERSION;
   /** Increases on every save from this tab. Identifies a save, not a person. */
@@ -22,6 +24,7 @@ export interface PrefsDocument {
   enabledGlobally: boolean;
   disabledSites: string[];
   activePreset: string | null;
+  toolbarDock: ToolbarDock;
   modules: Record<string, ModuleSettings>;
 }
 
@@ -77,7 +80,16 @@ export function validateModule(descriptors: SettingDescriptor[], raw: unknown): 
 export function defaultDocument(descriptors: DescriptorMap): PrefsDocument {
   const modules: Record<string, ModuleSettings> = {};
   for (const [id, ds] of Object.entries(descriptors)) modules[id] = defaultsFor(ds);
-  return { schemaVersion: SCHEMA_VERSION, revision: 0, writer: '', enabledGlobally: true, disabledSites: [], activePreset: null, modules };
+  return {
+    schemaVersion: SCHEMA_VERSION,
+    revision: 0,
+    writer: '',
+    enabledGlobally: true,
+    disabledSites: [],
+    activePreset: null,
+    toolbarDock: 'right',
+    modules,
+  };
 }
 
 /**
@@ -98,6 +110,7 @@ export function migrate(raw: unknown, descriptors: DescriptorMap): PrefsDocument
       .slice(0, MAX_SITES);
   }
   if (typeof raw.activePreset === 'string' && raw.activePreset.length <= 64) doc.activePreset = raw.activePreset;
+  if (raw.toolbarDock === 'left' || raw.toolbarDock === 'right') doc.toolbarDock = raw.toolbarDock;
   const storedModules = isRecord(raw.modules) ? raw.modules : {};
   for (const [id, ds] of Object.entries(descriptors)) doc.modules[id] = validateModule(ds, storedModules[id]);
   return doc;
@@ -186,6 +199,15 @@ export class PrefsStore {
     }
     return this.write((doc) => {
       doc.enabledGlobally = enabled;
+    });
+  }
+
+  setToolbarDock(dock: ToolbarDock): Promise<void> {
+    if (dock !== 'left' && dock !== 'right') {
+      return Promise.reject(new Error(`Invalid toolbar dock "${String(dock)}"`));
+    }
+    return this.write((doc) => {
+      doc.toolbarDock = dock;
     });
   }
 

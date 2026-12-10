@@ -6,8 +6,11 @@ import {
   focusModes,
   motion,
   pageCheck,
+  progress,
   readingMode,
+  readingRuler,
   textSpacing,
+  steps,
 } from '@iic/b-cognitive';
 import { MODULES } from '../src/modules';
 
@@ -21,6 +24,9 @@ describe('registered features', () => {
       motion.id,
       alerts.id,
       pageCheck.id,
+      progress.id,
+      steps.id,
+      readingRuler.id,
     ]);
   });
 
