@@ -34,6 +34,22 @@ body > :not([${VIEW_ATTR}]):not([id^="iic-"]) {
   display: none !important;
 }
 
+/*
+ * Some sites (LinkedIn, many web apps) lock html/body with overflow: hidden and a fixed height,
+ * and scroll an inner box instead. That box is hidden now, so let the page itself scroll.
+ * These rules exist only while reading mode is on.
+ */
+html {
+  overflow-y: auto !important;
+  height: auto !important;
+}
+body {
+  overflow: visible !important;
+  height: auto !important;
+  max-height: none !important;
+  position: static !important;
+}
+
 [${VIEW_ATTR}] {
   display: block !important;
   box-sizing: border-box !important;

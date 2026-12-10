@@ -6,7 +6,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ModuleRegistry, PrefsStore, StyleService, type StorageAreaLike } from '@iic/core';
-import { createTextSpacing } from '../src/text-spacing/text-spacing';
+import { MESSAGES, createTextSpacing } from '../src/text-spacing/text-spacing';
 
 function memoryArea(): StorageAreaLike {
   const data: Record<string, unknown> = {};
@@ -32,7 +32,7 @@ async function setup() {
     await prefs.setValue(mod.id, key, value);
     await registry.applyOne(mod.id);
   };
-  return { mod, registry, set };
+  return { mod, registry, set, hooks };
 }
 
 const root = () => document.documentElement;
@@ -140,6 +140,31 @@ describe('applying settings', () => {
     const { set } = await setup();
     await set('enabled', true);
     expect(sheet()?.textContent).toContain('[data-iic-reading-view]');
+  });
+});
+
+describe('pages without a marked reading', () => {
+  it('uses the whole page when there is no main or article, and styles form labels', async () => {
+    document.body.innerHTML = '<div><h1>Sign in</h1><label for="e">Email</label><input id="e"><p>Help text.</p></div>';
+    const { set, hooks } = await setup();
+    await set('enabled', true);
+    const rules = sheet()?.textContent ?? '';
+    expect(rules).toContain('body:not(:has(');
+    expect(rules).toContain('label');
+    expect(hooks.notify).not.toHaveBeenCalledWith(MESSAGES.littleText, 'info');
+  });
+
+  it('says once when the page has almost no reading text, not on every change', async () => {
+    document.body.innerHTML = '<div><button>Continue</button><input aria-label="Code"></div>';
+    const { set, hooks } = await setup();
+    await set('enabled', true);
+    await set('lineHeight', 1.9);
+    const said = hooks.notify.mock.calls.filter(([m]) => m === MESSAGES.littleText);
+    expect(said).toHaveLength(1);
+    // Turning it off and on again may say it again.
+    await set('enabled', false);
+    await set('enabled', true);
+    expect(hooks.notify.mock.calls.filter(([m]) => m === MESSAGES.littleText)).toHaveLength(2);
   });
 });
 

@@ -234,8 +234,12 @@ export const TOOLBAR_CSS = `
 
 .iic-notices {
   list-style: none;
-  margin: 0 0 12px;
-  padding: 0;
+  margin: 0;
+  padding: 10px 16px;
+  max-height: 40vh;
+  overflow-y: auto;
+  border-bottom: 1px solid var(--iic-ui-border-subtle);
+  flex-shrink: 0;
 }
 
 .iic-notice {
