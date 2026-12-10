@@ -11,8 +11,9 @@
 
 - **On the demo site (`http://localhost:4173/`):** A **Reading tools** (`Aa`) launcher button appears automatically in the corner of the page.
 - **On any other website:** Click the extension icon in Chrome's toolbar or press **`Alt+Shift+A`** (rebindable at `chrome://extensions/shortcuts`). Because the extension uses `activeTab`, it runs only on pages you explicitly activate.
-- **Keyboard operation:**
+- **Keyboard operation & docking:**
   - Opening the panel moves focus to the **Close reading tools** button.
+  - Use **Dock toolbar** (**Left** / **Right**) in the footer to dock the panel on either side of the screen (pushing page content aside on viewports ≥ 640 px).
   - Press `Tab` / `Shift+Tab` to move through controls; use `Enter`/`Space` for buttons and `ArrowLeft`/`ArrowRight` for sliders.
   - Press `Escape` while focus is inside the panel to close it and return focus to where you were on the page. Typing inside page inputs or text areas is never intercepted.
 
@@ -27,6 +28,9 @@
 | **Text spacing & readable typography** | Adjusts line height, paragraph/letter/word spacing (meeting WCAG 1.4.12), line width, and readable font choices. |
 | **Visual sound alerts & caption badges** | Displays visible, non-blocking alerts when HTML5 media starts playing with sound and flags uncaptioned videos honestly ("No captions available"). |
 | **Check this page (Lecturer barrier check)** | Reports up to 5 top cognitive/hearing barriers the plugin *cannot* fix (uncaptioned video, autoplay audio, missing headings, wall-of-text instructions, timed quizzes) with WCAG references and plain-language fixes. |
+| **Reading progress & time estimates** | Shows scroll/section progress bar and estimated minutes remaining at a user-adjustable reading speed (clearly labeled as estimates). |
+| **Instructions as steps** | Deterministically detects explicit numbered lists, inline numbered steps, or first/then/finally sequences and presents them as an interactive checklist without inventing steps. |
+| **Reading ruler** | Displays a line-highlight band that follows the pointer or keyboard arrow keys without trapping focus or intercepting typing. |
 
 ## 4. Resetting or turning off
 

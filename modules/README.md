@@ -2,8 +2,8 @@
 
 Company A has not yet formally accepted ADR 0001 (#10), so the contract remains marked **Proposed**. The shared Core services and UI/UX's real `SharedToolbar` (`packages/core/src/ui/toolbar.tsx`) are implemented and wired into `extension/src/content.ts`.
 
-Seven Company B modules are currently registered in `extension/src/modules.ts`:
-`readingMode`, `chunking`, `focusModes`, `textSpacing`, `motion`, `alerts`, and `pageCheck`.
+Ten Company B modules are currently registered in `extension/src/modules.ts`:
+`readingMode`, `chunking`, `focusModes`, `textSpacing`, `motion`, `alerts`, `pageCheck`, `progress`, `steps`, and `readingRuler`.
 
 ## What modules use from `@iic/core`
 

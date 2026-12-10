@@ -29,7 +29,7 @@ Load the extension in Chrome (version 120+):
 ## How the pieces fit together
 
 - **`packages/core` (`@iic/core`)** — The shared foundation: versioned module contract (`apiVersion: 1`), `ModuleRegistry` (lifecycle + failure isolation), `PrefsStore` (`chrome.storage.local` under `iic.prefs`), `StyleService` (company token ownership + `@layer iic`), `preservePlace` (reading position preservation), and `SharedToolbar` (Shadow DOM UI).
-- **`modules/b-cognitive` (`@iic/b-cognitive`)** — Independent cognitive and light-hearing feature modules registered through the contract:
+- **`modules/b-cognitive` (`@iic/b-cognitive`)** — Ten independent cognitive and light-hearing feature modules registered through the contract:
   - Reading Mode (`b.reading-mode`) — Readability extraction on a clone + DOMPurify sanitization
   - Content Chunking / Sections (`b.chunking`)
   - Hide Distractions & Focus Spotlight (`b.focus-modes`)
@@ -37,6 +37,9 @@ Load the extension in Chrome (version 120+):
   - Stop Motion (`b.stop-motion`)
   - Visual Sound Alerts & Missing-Caption Badges (`b.alerts`)
   - Local Page Barrier Check for Lecturers (`b.page-check`)
+  - Reading Progress & Adjustable Time Estimates (`b.progress`)
+  - Instructions as Step Checklists (`b.steps`)
+  - Keyboard-Operable Reading Ruler (`b.reading-ruler`)
 - **`extension` (`@iic/extension`)** — MV3 manifest, background service worker (handles toolbar icon + `Alt+Shift+A` on-demand injection via `activeTab` + `scripting`), and content-script wiring (`extension/src/content.ts`, `extension/src/modules.ts`).
 - **`demo-site` (`@iic/demo-site`)** — Synthetic LMS course fixtures served locally at `http://localhost:4173/`.
 
@@ -53,7 +56,7 @@ Load the extension in Chrome (version 120+):
 ## Known limitations & current integration status
 
 - **Company A integration (`#10`, `#24`):** ADR 0001 remains **Proposed** and no Company A visual module (`modules/a-visual`) has been merged into this repository. The shared contract, registry, and token ownership rules are implemented and unit-tested against stubs, ready for Company A integration.
-- **Unimplemented / deferred scope:** Function presets (`#20`) and Reading Ruler (`#29`) have design specs only (`docs/design/`); styled captions/transcripts (`#35`/`#36`) and optional AI simplification (`#33`) are Should work not shipped; preference export/import (`#21`, Could) is dropped.
+- **Unimplemented / deferred scope:** Function presets (`#20`) have a design spec only (`docs/design/presets.md`); styled captions/transcripts (`#35`/`#36`) and optional AI simplification (`#33`) are Should work not shipped; preference export/import (`#21`, Could) is dropped.
 - **Browser & page limits:** Targets desktop Chromium (Chrome 120+). Does not run on `chrome://` pages, the Chrome Web Store, or Chrome's built-in PDF viewer (shows a clear unavailable message on the action icon). Cross-origin iframes (e.g. embedded YouTube players) are not accessible under least-privilege permissions.
 
 ## Team branches
