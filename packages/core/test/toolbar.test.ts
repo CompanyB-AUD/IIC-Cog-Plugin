@@ -282,5 +282,125 @@ describe('SharedToolbar (#14)', () => {
     expect(shadow.textContent).toContain('Could not save Reading mode. Try again.');
     expect(shadow.querySelector('[role="status"]')?.textContent).toBe('');
   });
+
+  it('supports left/right docking, switches push-aside margins, and restores layout on close', async () => {
+    Object.defineProperty(window, 'innerWidth', { value: 1024, configurable: true });
+    document.documentElement.style.marginLeft = '4px';
+    document.documentElement.style.marginRight = '8px';
+
+    const actions = makeActions({ setDock: vi.fn(async () => {}) });
+    const toolbar = new SharedToolbar(document, actions, []);
+    cleanups.push(() => toolbar.destroy());
+
+    toolbar.open();
+    expect(document.documentElement.style.marginRight).toBe('360px');
+    expect(document.documentElement.style.marginLeft).toBe('4px');
+
+    const shadow = document.getElementById(HOST_ID)!.shadowRoot!;
+    const leftBtn = [...shadow.querySelectorAll('button')].find((b) => b.textContent === 'Left')!;
+    const rightBtn = [...shadow.querySelectorAll('button')].find((b) => b.textContent === 'Right')!;
+    expect(rightBtn.getAttribute('aria-pressed')).toBe('true');
+    expect(leftBtn.getAttribute('aria-pressed')).toBe('false');
+
+    leftBtn.click();
+    await flush();
+    expect(actions.setDock).toHaveBeenCalledWith('left');
+
+    toolbar.setDock('left');
+    await flush();
+    expect(document.documentElement.style.marginRight).toBe('8px');
+    expect(document.documentElement.style.marginLeft).toBe('360px');
+    expect(shadow.getElementById('iic-panel')?.getAttribute('data-dock')).toBe('left');
+    expect(shadow.querySelector('.iic-launcher')?.getAttribute('data-dock')).toBe('left');
+    expect(leftBtn.getAttribute('aria-pressed')).toBe('true');
+
+    // Narrow viewports (< 640px) remove push-aside margins and restore them when widened.
+    Object.defineProperty(window, 'innerWidth', { value: 500, configurable: true });
+    window.dispatchEvent(new Event('resize'));
+    expect(document.documentElement.style.marginLeft).toBe('4px');
+
+    Object.defineProperty(window, 'innerWidth', { value: 1024, configurable: true });
+    window.dispatchEvent(new Event('resize'));
+    expect(document.documentElement.style.marginLeft).toBe('360px');
+
+    toolbar.close();
+    expect(document.documentElement.style.marginLeft).toBe('4px');
+    expect(document.documentElement.style.marginRight).toBe('8px');
+  });
+
+  it('shows reading progress, hides it when cleared, and drives section navigation', async () => {
+    const actions = makeActions();
+    const toolbar = new SharedToolbar(document, actions, []);
+    cleanups.push(() => toolbar.destroy());
+    toolbar.open();
+
+    const shadow = document.getElementById(HOST_ID)!.shadowRoot!;
+    expect(shadow.querySelector('.iic-progress-strip')).toBeNull();
+
+    toolbar.setProgress({
+      percent: 42,
+      wordsRemaining: 100,
+      totalWords: 200,
+      minutesLeft: 1,
+      wpm: 200,
+      timeText: 'about 1 min left',
+      sectionText: 'Section 2 of 4: Methods',
+      chunkActive: true,
+      hasPrevious: true,
+      hasNext: true,
+    });
+
+    const strip = shadow.querySelector('.iic-progress-strip')!;
+    expect(strip).not.toBeNull();
+    expect(strip.textContent).toContain('Section 2 of 4: Methods');
+    expect(strip.textContent).toContain('about 1 min left');
+    const bar = strip.querySelector<HTMLProgressElement>('progress')!;
+    expect(bar.value).toBe(42);
+    expect(bar.getAttribute('aria-valuetext')).toBe('Section 2 of 4: Methods, about 1 min left');
+
+    const button = (label: string) =>
+      [...strip.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent === label)!;
+    button('Next').click();
+    await flush();
+    expect(actions.runAction).toHaveBeenCalledWith('b.chunking', 'next');
+    button('Previous').click();
+    await flush();
+    expect(actions.runAction).toHaveBeenCalledWith('b.chunking', 'previous');
+
+    // At the first and last section the matching button is disabled.
+    toolbar.setProgress({
+      percent: 100,
+      wordsRemaining: 0,
+      totalWords: 200,
+      minutesLeft: 0,
+      wpm: 200,
+      timeText: 'Done',
+      sectionText: 'Section 4 of 4: Task',
+      chunkActive: true,
+      hasPrevious: true,
+      hasNext: false,
+    });
+    expect(button('Next').disabled).toBe(true);
+    expect(button('Previous').disabled).toBe(false);
+
+    // Without active sections there is no section navigation.
+    toolbar.setProgress({
+      percent: 20,
+      wordsRemaining: 160,
+      totalWords: 200,
+      minutesLeft: 1,
+      wpm: 200,
+      timeText: 'about 1 min left',
+      sectionText: null,
+      chunkActive: false,
+      hasPrevious: false,
+      hasNext: false,
+    });
+    expect(strip.textContent).toContain('20%');
+    expect(strip.querySelectorAll('button')).toHaveLength(0);
+
+    toolbar.setProgress(null);
+    expect(shadow.querySelector('.iic-progress-strip')).toBeNull();
+  });
 });
 

@@ -12,6 +12,7 @@ export {
   type DescriptorMap,
   type PrefsDocument,
   type StorageAreaLike,
+  type ToolbarDock,
 } from './prefs';
 export { StyleService, TOKEN_OWNERS } from './styles';
 export { ModuleRegistry, FAILURE_MESSAGE, type ModuleStatus, type RegistryHooks } from './registry';

@@ -6,6 +6,7 @@ import {
   focusModes,
   motion,
   pageCheck,
+  progress,
   readingMode,
   textSpacing,
   steps,
@@ -22,6 +23,7 @@ describe('registered features', () => {
       motion.id,
       alerts.id,
       pageCheck.id,
+      progress.id,
       steps.id,
     ]);
   });
