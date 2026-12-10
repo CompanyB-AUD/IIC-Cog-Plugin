@@ -39,14 +39,20 @@ async function openDemo(context: BrowserContext): Promise<{ page: Page; errors: 
   return { page, errors };
 }
 
+/** Section controls live in the Reading group under "More settings" (#14). */
+async function openMoreSettings(page: Page) {
+  const panel = page.getByRole('region', { name: 'Reading tools' });
+  await panel.getByRole('button', { name: 'More settings' }).click();
+  return panel;
+}
+
 test('split into sections shows one section, then puts the page back', async () => {
   const context = await launch();
   const { page, errors } = await openDemo(context);
   const before = await page.locator('main').innerHTML();
 
-  await page.getByRole('button', { name: 'Reading tools', exact: true }).click();
-  const panel = page.getByRole('region', { name: 'Reading tools' });
-  await panel.getByRole('button', { name: 'More settings' }).click();
+  await page.getByRole('button', { name: 'Reading tools' }).click();
+  const panel = await openMoreSettings(page);
   const toggle = panel.getByRole('button', { name: 'Split into sections' });
   await toggle.click();
   await expect(toggle).toHaveAttribute('aria-pressed', 'true');
@@ -69,11 +75,10 @@ test('split into sections shows one section, then puts the page back', async () 
 test('opens on the section being read and keeps that paragraph on screen', async () => {
   const context = await launch();
   const { page, errors } = await openDemo(context);
-  await page.getByRole('button', { name: 'Reading tools', exact: true }).click();
+  await page.getByRole('button', { name: 'Reading tools' }).click();
+  const panel = await openMoreSettings(page);
   await page.locator('#p12').evaluate((el) => el.scrollIntoView({ block: 'start' }));
 
-  const panel = page.getByRole('region', { name: 'Reading tools' });
-  await panel.getByRole('button', { name: 'More settings' }).click();
   await panel.getByRole('button', { name: 'Split into sections' }).click();
 
   await expect(page.locator('#p12')).toBeVisible();

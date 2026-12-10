@@ -50,6 +50,10 @@ async function boot(): Promise<void> {
   const settingsSnapshot = (): Record<string, ModuleSettings> =>
     Object.fromEntries(registry.list().map((m) => [m.id, prefs.getModule(m.id)]));
 
+  registry.on('progress:changed', (snapshot) => {
+    toolbar?.setProgress(snapshot);
+  });
+
   await registry.start();
   toolbar.setDock(doc.toolbarDock);
   toolbar.setSettings(settingsSnapshot());

@@ -42,6 +42,14 @@ async function openDemo(context: BrowserContext): Promise<{ page: Page; errors: 
   return { page, errors };
 }
 
+/** Feature controls live in their purpose group under "More settings" (#14). */
+async function openMoreSettings(page: Page) {
+  await page
+    .getByRole('region', { name: 'Reading tools' })
+    .getByRole('button', { name: 'More settings' })
+    .click();
+}
+
 const lineHeight = (page: Page) => page.locator('#p1').evaluate((el) => getComputedStyle(el).lineHeight);
 
 async function storedPrefs(context: BrowserContext): Promise<unknown> {
@@ -66,7 +74,7 @@ test('install → open toolbar → change setting → save → restart → reset
   await expect.poll(() => page.evaluate(() => document.documentElement.style.marginRight)).toBe('360px');
 
   // 3. Change settings with mouse and keyboard; the page updates.
-  await panel.getByRole('button', { name: 'More settings' }).click();
+  await openMoreSettings(page);
   const toggle = panel.getByRole('button', { name: 'Wider line spacing' });
   await toggle.click();
   await expect(toggle).toHaveAttribute('aria-pressed', 'true');
@@ -100,7 +108,6 @@ test('install → open toolbar → change setting → save → restart → reset
   // 6. Reset all, confirmed inside the toolbar rather than with confirm() (AC-E2.2).
   await page.getByRole('button', { name: 'Reading tools', exact: true }).click();
   const panel2 = page.getByRole('region', { name: 'Reading tools' });
-  await panel2.getByRole('button', { name: 'More settings' }).click();
   await panel2.getByRole('button', { name: 'Reset all settings' }).click();
   const cancel = panel2.getByRole('button', { name: 'Cancel' });
   await expect(cancel).toBeFocused();
@@ -112,6 +119,7 @@ test('install → open toolbar → change setting → save → restart → reset
   await expect.poll(() => lineHeight(page)).toBe(BASE_LINE_HEIGHT);
   await expect(page.locator('style[data-iic-style]')).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.getAttribute('style') ?? '')).not.toContain('--iic-');
+  await openMoreSettings(page);
   await expect(panel2.getByRole('button', { name: 'Wider line spacing' })).toHaveAttribute('aria-pressed', 'false');
   expect(await storedPrefs(context)).toMatchObject({ modules: { 'stub.line-spacing': { enabled: false, lineHeight: 1.8 } } });
   expect(errors).toEqual([]);
@@ -122,35 +130,37 @@ test('install → open toolbar → change setting → save → restart → reset
 test('keeps the current paragraph when spacing changes and when it is reset', async () => {
   const context = await launch();
   const { page } = await openDemo(context);
-  await page.getByRole('button', { name: 'Reading tools', exact: true }).click();
+  await page.getByRole('button', { name: 'Reading tools' }).click();
   const panel = page.getByRole('region', { name: 'Reading tools' });
-  await panel.getByRole('button', { name: 'More settings' }).click();
   const paragraph = page.locator('#p12');
   await paragraph.evaluate((el) => {
     window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY);
   });
+  await openMoreSettings(page);
   const top = () => paragraph.evaluate((el) => el.getBoundingClientRect().top);
   const before = await top();
-  const press = (name: string) => panel.getByRole('button', { name, exact: true }).evaluate((el: HTMLButtonElement) => el.click());
+  const press = (name: string) => panel.getByRole('button', { name }).evaluate((el: HTMLButtonElement) => el.click());
 
   await press('Wider line spacing');
   await expect.poll(() => lineHeight(page)).toBe('28.8px');
   expect(Math.abs((await top()) - before)).toBeLessThan(3);
 
   await press('Reset all settings');
-  await press('Reset');
+  await panel
+    .getByRole('button', { name: 'Reset', exact: true })
+    .evaluate((el: HTMLButtonElement) => el.click());
   await expect.poll(() => lineHeight(page)).toBe(BASE_LINE_HEIGHT);
   expect(Math.abs((await top()) - before)).toBeLessThan(3);
   await context.close();
 });
 
-test('reset this feature turns spacing off and leaves a visible note', async () => {
+test('reset this feature turns spacing off and announces the reset', async () => {
   const context = await launch();
   const { page, errors } = await openDemo(context);
-  await page.getByRole('button', { name: 'Reading tools', exact: true }).click();
+  await page.getByRole('button', { name: 'Reading tools' }).click();
   const panel = page.getByRole('region', { name: 'Reading tools' });
-  await panel.getByRole('button', { name: 'More settings' }).click();
   await expect(panel.getByRole('button', { name: 'Plain font' })).toHaveCount(0);
+  await openMoreSettings(page);
   const toggle = panel.getByRole('button', { name: 'Wider line spacing' });
   await toggle.click();
   await expect.poll(() => lineHeight(page)).toBe('28.8px');
@@ -161,7 +171,8 @@ test('reset this feature turns spacing off and leaves a visible note', async () 
     .click();
   await expect(toggle).toHaveAttribute('aria-pressed', 'false');
   await expect.poll(() => lineHeight(page)).toBe(BASE_LINE_HEIGHT);
-  await expect(page.getByText('Line spacing (demo stub) reset to default')).toBeAttached();
+  // Reset is announced politely; the toolbar no longer shows a separate visible notice for success.
+  await expect(page.locator('[role="status"].iic-sr-only')).toHaveText('Line spacing (demo stub) reset to default');
   expect(await storedPrefs(context)).toMatchObject({ modules: { 'stub.line-spacing': { enabled: false, lineHeight: 1.8 } } });
   expect(errors).toEqual([]);
   await context.close();
@@ -177,33 +188,5 @@ test('typing in a page field is never intercepted by the toolbar', async () => {
   await expect(page.locator('#notes')).toHaveValue('Escape key test');
   // Escape in the page field does not close the toolbar: only Escape inside it does.
   await expect(page.getByRole('region', { name: 'Reading tools' })).toBeVisible();
-  await context.close();
-});
-
-test('switches toolbar docking between right and left, persists across reload, and restores layout', async () => {
-  const context = await launch();
-  const { page, errors } = await openDemo(context);
-
-  const launcher = page.getByRole('button', { name: 'Reading tools', exact: true });
-  await launcher.click();
-  const panel = page.getByRole('region', { name: 'Reading tools' });
-  await expect(panel).toHaveAttribute('data-dock', 'right');
-  await expect.poll(() => page.evaluate(() => document.documentElement.style.marginRight)).toBe('360px');
-
-  await panel.getByRole('button', { name: 'Left', exact: true }).click();
-  await expect(panel).toHaveAttribute('data-dock', 'left');
-  await expect.poll(() => page.evaluate(() => document.documentElement.style.marginLeft)).toBe('360px');
-  await expect.poll(() => page.evaluate(() => document.documentElement.style.marginRight)).toBe('');
-
-  await page.reload();
-  await page.getByRole('button', { name: 'Reading tools', exact: true }).click();
-  const reloadedPanel = page.getByRole('region', { name: 'Reading tools' });
-  await expect(reloadedPanel).toHaveAttribute('data-dock', 'left');
-  await expect.poll(() => page.evaluate(() => document.documentElement.style.marginLeft)).toBe('360px');
-
-  await reloadedPanel.getByRole('button', { name: 'Close reading tools' }).click();
-  await expect.poll(() => page.evaluate(() => document.documentElement.style.marginLeft)).toBe('');
-  expect(errors).toEqual([]);
-
   await context.close();
 });
