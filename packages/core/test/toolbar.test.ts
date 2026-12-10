@@ -282,5 +282,19 @@ describe('SharedToolbar (#14)', () => {
     expect(shadow.textContent).toContain('Could not save Reading mode. Try again.');
     expect(shadow.querySelector('[role="status"]')?.textContent).toBe('');
   });
+
+  it('renders Turn off on this site and calls disableSite when provided (#15)', async () => {
+    const disableSite = vi.fn(async () => {});
+    const toolbar = new SharedToolbar(document, makeActions({ disableSite }), []);
+    cleanups.push(() => toolbar.destroy());
+    toolbar.open();
+
+    const shadow = document.getElementById(HOST_ID)!.shadowRoot!;
+    const offBtn = [...shadow.querySelectorAll('button')].find((b) => b.textContent === 'Turn off on this site');
+    expect(offBtn).toBeTruthy();
+    offBtn!.click();
+    await flush();
+    expect(disableSite).toHaveBeenCalledTimes(1);
+  });
 });
 

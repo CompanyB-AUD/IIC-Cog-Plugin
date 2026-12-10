@@ -23,6 +23,7 @@ export interface ToolbarActions {
   resetModule(moduleId: string): Promise<void>;
   resetAll(): Promise<void>;
   runAction?(moduleId: string, actionId: string): Promise<void>;
+  disableSite?(): Promise<void>;
 }
 
 export interface Notice {
@@ -401,7 +402,25 @@ function ToolbarView({ state, actions, onToggle, onClose, onDismiss, announce, n
           </div>
 
           <footer class="iic-footer">
-            <ResetAll actions={actions} announce={announce} notify={notify} />
+            <div class="iic-footer-actions">
+              <ResetAll actions={actions} announce={announce} notify={notify} />
+              {actions.disableSite && (
+                <button
+                  type="button"
+                  class="iic-secondary"
+                  onClick={async () => {
+                    await runToolbarAction(
+                      () => actions.disableSite!(),
+                      undefined,
+                      notify,
+                      'Could not turn off reading tools on this site. Try again.',
+                    );
+                  }}
+                >
+                  Turn off on this site
+                </button>
+              )}
+            </div>
           </footer>
         </section>
       )}

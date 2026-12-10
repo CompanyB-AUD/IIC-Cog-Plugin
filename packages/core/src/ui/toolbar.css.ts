@@ -279,6 +279,13 @@ export const TOOLBAR_CSS = `
   background: var(--iic-ui-bg);
 }
 
+.iic-footer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
 .iic-reset-actions {
   display: flex;
   flex-wrap: wrap;

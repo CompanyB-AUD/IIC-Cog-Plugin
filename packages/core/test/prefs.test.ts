@@ -168,4 +168,31 @@ describe('PrefsStore', () => {
     storage.externalWrite(PREFS_KEY, undefined);
     expect(tab.getModule('b.spacing').enabled).toBe(false);
   });
+
+  it('adds and removes disabledSites with hostname validation (#15)', async () => {
+    const storage = new FakeStorage();
+    const store = new PrefsStore(storage, descriptors);
+    await store.load();
+
+    await store.setSiteDisabled('LMS.Example.EDU', true);
+    await store.setSiteDisabled('lms.example.edu', true);
+    expect(store.snapshot().disabledSites).toEqual(['lms.example.edu']);
+
+    await store.setSiteDisabled('lms.example.edu', false);
+    expect(store.snapshot().disabledSites).toEqual([]);
+
+    await expect(store.setSiteDisabled('bad host!', true)).rejects.toThrow(/Invalid hostname/);
+  });
+
+  it('updates enabledGlobally (#15)', async () => {
+    const storage = new FakeStorage();
+    const store = new PrefsStore(storage, descriptors);
+    await store.load();
+
+    await store.setEnabledGlobally(false);
+    expect(store.snapshot().enabledGlobally).toBe(false);
+
+    await store.setEnabledGlobally(true);
+    expect(store.snapshot().enabledGlobally).toBe(true);
+  });
 });
