@@ -304,6 +304,58 @@ describe('content root', () => {
     expect(outcome).toBe('finished');
     expect(applied).toBe(1);
   });
+
+  it('emits page:ready with the current URL when starting', async () => {
+    const seen: string[] = [];
+    const { registry } = await setup([
+      module('stub.ready', (c) => {
+        c.bus.on('page:ready', ({ url }) => seen.push(url));
+      }),
+    ]);
+    await registry.start();
+    expect(seen).toEqual([window.location.href]);
+  });
+
+  it('falls back to the main readable container on pages without <main>, [role=main], or <article>', async () => {
+    document.body.innerHTML = `
+      <header><p>Site banner text</p></header>
+      <nav><p>Menu item one</p><p>Menu item two</p></nav>
+      <div id="layout">
+        <div id="lesson-body">
+          <h1>Lesson without a main tag</h1>
+          <p>First real paragraph of the lesson with enough content to read comfortably.</p>
+          <p>Second real paragraph of the lesson explaining the core concept in plain words.</p>
+        </div>
+      </div>
+      <footer><p>Copyright footer</p></footer>
+    `;
+    let ctx: ModuleContext | undefined;
+    const { registry } = await setup([module('stub.fallback', (c) => { ctx = c; })]);
+    await registry.start();
+    expect(ctx?.detect.mainContent()?.id).toBe('lesson-body');
+  });
+
+  it('ignores the reading view itself when searching for original mainContent', async () => {
+    document.body.innerHTML = `
+      <div id="original">
+        <p>First original paragraph on a page without a main element.</p>
+        <p>Second original paragraph on a page without a main element.</p>
+      </div>
+      <article id="rv" data-iic-reading-view><p>Reading copy</p></article>
+    `;
+    let ctx: ModuleContext | undefined;
+    const { registry } = await setup([module('stub.ignore-rv', (c) => { ctx = c; })]);
+    await registry.start();
+    expect(ctx?.detect.mainContent()?.id).toBe('original');
+  });
+
+  it('returns null when a page has no landmarks and no readable paragraphs', async () => {
+    document.body.innerHTML = '<nav><p>Only menu</p></nav><div id="empty"></div>';
+    let ctx: ModuleContext | undefined;
+    const { registry } = await setup([module('stub.empty', (c) => { ctx = c; })]);
+    await registry.start();
+    expect(ctx?.detect.mainContent()).toBeNull();
+  });
 });
 
 describe('StyleService token ownership', () => {

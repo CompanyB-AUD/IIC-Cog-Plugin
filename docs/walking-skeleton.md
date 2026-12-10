@@ -1,5 +1,12 @@
 # Walking skeleton: install → toolbar → change → save → reset
 
+> **Historical note (updated 10 December 2026):** This document records the initial Sprint 2–3 walking skeleton milestone. The stand-ins listed below have since been replaced on `main`:
+> - `placeholder-toolbar.tsx` was replaced by UI/UX's real `SharedToolbar` (`packages/core/src/ui/toolbar.tsx`) and removed.
+> - `line-spacing-stub.ts` was retired from the extension in favour of seven real `@iic/b-cognitive` modules in `extension/src/modules.ts` (retained only for Core registry unit tests).
+> - `preservePlace` (`packages/core/src/position.ts`) replaced the no-op position placeholder.
+> - On-demand activation via `activeTab` + `scripting` (`extension/src/background.ts`, `toggle.ts`) now lets the toolbar open on any normal web page.
+> - See the root [README.md](../README.md), [user-guide.md](user-guide.md), and [release-candidate.md](release-candidate.md) for current build and test status.
+
 Status: first working slice of the core, built on the **proposed** contract in [ADR 0001](adr/0001-development-baseline.md) (not yet agreed with Company A, #10). Contributes to #13, #17, #18 and #22; it does not complete them.
 
 ## Run it

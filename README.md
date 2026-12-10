@@ -1,40 +1,68 @@
 # IIC-Cog-Plugin
 
-Feature team: read [modules/README.md](modules/README.md) first. It says what Core has finished, how to connect a feature, and how to test it in Chrome.
+Company B's cognitive-first accessibility module and shared extension core for Ashesi University's **Intelligent and Inclusive Classroom (IIC)** Chromium browser plugin.
 
-Company B's cognitive-first module for the Intelligent and Inclusive Classroom browser accessibility plugin at Ashesi University.
+## Quick start (install and run)
+
+Requires **Node.js 24** (`.nvmrc`) and **pnpm 10.28.0** (`packageManager` in `package.json`).
+
+```sh
+pnpm install --frozen-lockfile
+pnpm build          # builds production Manifest V3 extension into dist/
+pnpm demo           # serves the local demo LMS at http://localhost:4173/
+```
+
+Load the extension in Chrome (version 120+):
+1. Open `chrome://extensions` and turn on **Developer mode**.
+2. Click **Load unpacked** and select this repository's `dist/` directory.
+3. Open `http://localhost:4173/` (or click the extension icon / press `Alt+Shift+A` on any normal web page).
+
+## Verification commands
+
+| Command | Purpose |
+|---|---|
+| `pnpm typecheck` | Strict TypeScript check across `@iic/core`, `@iic/b-cognitive`, and `@iic/extension` |
+| `pnpm test` | Vitest unit and component tests |
+| `pnpm build` | Production MV3 extension build (`dist/`) |
+| `pnpm test:e2e` | Builds `dist/` and runs Playwright installed-extension tests in Chromium |
+
+## How the pieces fit together
+
+- **`packages/core` (`@iic/core`)** — The shared foundation: versioned module contract (`apiVersion: 1`), `ModuleRegistry` (lifecycle + failure isolation), `PrefsStore` (`chrome.storage.local` under `iic.prefs`), `StyleService` (company token ownership + `@layer iic`), `preservePlace` (reading position preservation), and `SharedToolbar` (Shadow DOM UI).
+- **`modules/b-cognitive` (`@iic/b-cognitive`)** — Ten independent cognitive and light-hearing feature modules registered through the contract:
+  - Reading Mode (`b.reading-mode`) — Readability extraction on a clone + DOMPurify sanitization
+  - Content Chunking / Sections (`b.chunking`)
+  - Hide Distractions & Focus Spotlight (`b.focus-modes`)
+  - Text Spacing, Line Width & Readable Font (`b.text-spacing`)
+  - Stop Motion (`b.stop-motion`)
+  - Visual Sound Alerts & Missing-Caption Badges (`b.alerts`)
+  - Local Page Barrier Check for Lecturers (`b.page-check`)
+  - Reading Progress & Adjustable Time Estimates (`b.progress`)
+  - Instructions as Step Checklists (`b.steps`)
+  - Keyboard-Operable Reading Ruler (`b.reading-ruler`)
+- **`extension` (`@iic/extension`)** — MV3 manifest, background service worker (handles toolbar icon + `Alt+Shift+A` on-demand injection via `activeTab` + `scripting`), and content-script wiring (`extension/src/content.ts`, `extension/src/modules.ts`).
+- **`demo-site` (`@iic/demo-site`)** — Synthetic LMS course fixtures served locally at `http://localhost:4173/`.
+
+## Documentation
+
+- [User & installation guide](docs/user-guide.md)
+- [Release candidate & demo checklist](docs/release-candidate.md)
+- [Developer guide](dev.md) and [Coding-agent instructions](AGENTS.md)
+- [Module authoring guide](modules/README.md)
+- [ADR 0001: Shared architecture baseline](docs/adr/0001-development-baseline.md)
+- [Team ownership and task allocation](docs/team-ownership.md) and [Development plan](docs/development-plan.md)
+- [Sprint 1 requirements & MVP scope](https://github.com/CompanyB-AUD/IIC-Cog-Plugin/blob/sprint-1/docs/sprint-1/03-mvp-scope-and-epics.md)
+
+## Known limitations & current integration status
+
+- **Company A integration (`#10`, `#24`):** ADR 0001 remains **Proposed** and no Company A visual module (`modules/a-visual`) has been merged into this repository. The shared contract, registry, and token ownership rules are implemented and unit-tested against stubs, ready for Company A integration.
+- **Unimplemented / deferred scope:** Function presets (`#20`) have a design spec only (`docs/design/presets.md`); styled captions/transcripts (`#35`/`#36`) and optional AI simplification (`#33`) are Should work not shipped; preference export/import (`#21`, Could) is dropped.
+- **Browser & page limits:** Targets desktop Chromium (Chrome 120+). Does not run on `chrome://` pages, the Chrome Web Store, or Chrome's built-in PDF viewer (shows a clear unavailable message on the action icon). Cross-origin iframes (e.g. embedded YouTube players) are not accessible under least-privilege permissions.
 
 ## Team branches
-
-All three team branches begin at the same main baseline. The shared [developer guide](dev.md) and [agent instructions](AGENTS.md) apply to every team. The executable scaffold is still tracked in #13; do not create three independent applications.
 
 | Team branch | Team README | Role and tasks |
 |---|---|---|
 | `team/core-and-integration` | [Core](teams/core-and-integration/README.md) | [core-and-integration.md](core-and-integration.md) |
 | `team/ui-ux` | [UI/UX](teams/ui-ux/README.md) | [ui-ux.md](ui-ux.md) |
 | `team/feature-implementation` | [Features](teams/feature-implementation/README.md) | [feature-implementation.md](feature-implementation.md) |
-
-## Project planning links
-- [Delivery board](https://github.com/orgs/CompanyB-AUD/projects/1)
-- [Issues and epics](https://github.com/CompanyB-AUD/IIC-Cog-Plugin/issues)
-- [Sprint milestones](https://github.com/CompanyB-AUD/IIC-Cog-Plugin/milestones)
-- [Sprint 1 requirements](https://github.com/CompanyB-AUD/IIC-Cog-Plugin/blob/sprint-1/docs/sprint-1/README.md)
-- [MVP scope and acceptance criteria](https://github.com/CompanyB-AUD/IIC-Cog-Plugin/blob/sprint-1/docs/sprint-1/03-mvp-scope-and-epics.md)
-- [Architecture proposal — decisions still require agreement](https://github.com/CompanyB-AUD/IIC-Cog-Plugin/blob/sprint-1/docs/sprint-1/04-architecture-and-apis.md)
-- [Team workflow](CONTRIBUTING.md)
-- [Developer guide and proposed stack](dev.md)
-- [Coding-agent instructions](AGENTS.md)
-- [Development sequence and team workstreams](docs/development-plan.md)
-- [Team ownership and task allocation](docs/team-ownership.md)
-- [WhatsApp kickoff message draft](docs/team-whatsapp-message.md)
-- [Project guide](docs/project-management.md)
-
-The current scope prioritizes reading mode, distraction reduction, configurable presentation, guided reading, chunking and progress. Existing-caption support, transcripts, visual alerts and opt-in AI are planned **Should** features; stretch **Could** items are unscheduled.
-
-This repository currently contains planning material. Installation instructions and release artifacts will be added with the implementation; the backlog is not evidence that features already work.
-
-## Schedule
-Five weekly sprints run from 13 November to 17 December 2026. Final presentation: **18 December 2026**, 20 minutes plus 10 minutes Q&A. Times and dates use Africa/Accra.
-
-## Collaboration
-Company A and Company B must agree the shared toolbar, module API, preferences and demo environment. Existing documents are proposals until approval is recorded. Team members select assignees and estimates in planning; do not infer ownership from epic labels.

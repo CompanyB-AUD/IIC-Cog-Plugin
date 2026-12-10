@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
+  <title>Media &amp; images · Introduction to Research Methods (demo)</title>
+  <style>
+    body { margin: 0; font: 16px/1.4 Georgia, serif; color: #222; background: #fafafa; }
+    header.site { background: #1f3b5c; color: #fff; padding: 12px 24px; }
+    header.site a { color: #fff; }
+    main { max-width: 780px; margin: 0 auto; padding: 24px; }
+    section { background: #fff; border: 1px solid #d7dce2; border-radius: 6px; padding: 16px 20px; margin: 16px 0; }
+    video { display: block; width: 100%; max-width: 480px; background: #000; margin: 12px 0; }
+    figure { margin: 12px 0; }
+    figcaption { font-size: 0.9rem; color: #444; margin-top: 6px; }
+  </style>
+</head>
+<body>
+  <header class="site">
+    <strong>Demo LMS</strong> · <a href="/course.html">Course home</a> · <a href="/">Week 3 reading</a> · <a href="/alerts.html">Audio alerts</a>
+  </header>
+  <main id="content">
+    <h1>Media &amp; Visual Descriptions</h1>
+    <p>Synthetic media and image fixtures (#23): one local HTML5 video with a WebVTT captions track, one uncaptioned video, and two diagrams with descriptive alt text for visual accessibility testing.</p>
+
+    <section>
+      <h2>Captioned lecture clip</h2>
+      <video controls preload="metadata" title="Captioned research methods clip">
+        <source src="/motion-demo.webm" type="video/webm">
+        <track kind="captions" src="/sample-captions.vtt" srclang="en" label="English captions" default>
+      </video>
+      <p>This clip includes a local English WebVTT caption track and should not be flagged as uncaptioned.</p>
+    </section>
+
+    <section>
+      <h2>Uncaptioned lecture clip</h2>
+      <video src="/motion-demo.webm" controls preload="metadata" title="Uncaptioned supplementary clip"></video>
+      <p>This clip has no caption track so visual alerts can display the "No captions available" badge and "Check this page" can report it.</p>
+    </section>
+
+    <section>
+      <h2>Course diagrams (with image descriptions)</h2>
+      <figure>
+        <img
+          src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='520' height='180' viewBox='0 0 520 180'%3E%3Crect width='520' height='180' fill='%23ffffff' stroke='%23cccccc'/%3E%3Crect x='40' y='110' width='70' height='40' fill='%232b6cb0'/%3E%3Crect x='150' y='70' width='70' height='80' fill='%232b6cb0'/%3E%3Crect x='260' y='40' width='70' height='110' fill='%231f3b5c'/%3E%3Crect x='370' y='85' width='70' height='65' fill='%232b6cb0'/%3E%3Ctext x='75' y='168' font-family='sans-serif' font-size='12' text-anchor='middle'%3EWeek 1%3C/text%3E%3Ctext x='185' y='168' font-family='sans-serif' font-size='12' text-anchor='middle'%3EWeek 2%3C/text%3E%3Ctext x='295' y='168' font-family='sans-serif' font-size='12' text-anchor='middle'%3EWeek 3%3C/text%3E%3Ctext x='405' y='168' font-family='sans-serif' font-size='12' text-anchor='middle'%3EWeek 4%3C/text%3E%3C/svg%3E"
+          alt="Bar chart showing synthetic library study visits per week: Week 1 has 40 visits, Week 2 has 80, Week 3 peaks at 110, and Week 4 has 65."
+          width="520"
+          height="180"
+        >
+        <figcaption>Figure 1: Synthetic weekly library visit counts used in the Week 3 example.</figcaption>
+      </figure>
+
+      <figure>
+        <img
+          src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='520' height='140' viewBox='0 0 520 140'%3E%3Crect width='520' height='140' fill='%23f8fafc' stroke='%23cbd5e1'/%3E%3Ccircle cx='120' cy='70' r='44' fill='none' stroke='%231f3b5c' stroke-width='3'/%3E%3Ctext x='120' y='74' font-family='sans-serif' font-size='13' text-anchor='middle'%3EQualitative%3C/text%3E%3Ccircle cx='210' cy='70' r='44' fill='none' stroke='%232b6cb0' stroke-width='3'/%3E%3Ctext x='210' y='74' font-family='sans-serif' font-size='13' text-anchor='middle'%3EQuantitative%3C/text%3E%3Ctext x='380' y='74' font-family='sans-serif' font-size='13' text-anchor='middle'%3EMixed methods overlap%3C/text%3E%3C/svg%3E"
+          alt="Venn diagram of two overlapping circles labelled Qualitative and Quantitative, illustrating mixed-methods research."
+          width="520"
+          height="140"
+        >
+        <figcaption>Figure 2: Relationship between qualitative interviews and quantitative measurements.</figcaption>
+      </figure>
+    </section>
+  </main>
+</body>
+</html>
