@@ -81,6 +81,7 @@ export class ModuleRegistry {
       const ok = await this.run(m, 'init', () => m.init(this.contextFor(m)));
       if (ok) this.status.set(m.id, 'active');
     }
+    this.emit('page:ready', { url: this.win.location.href });
     await this.applyAll();
   }
 
@@ -215,7 +216,53 @@ export class ModuleRegistry {
   }
 
   private pageMain(): Element | null {
-    return this.win.document.querySelector('main, [role="main"], article');
+    const doc = this.win.document;
+    const isIgnored = (el: Element): boolean =>
+      el.closest('#iic-toolbar-host, [data-iic-reading-view]') !== null;
+
+    for (const el of doc.querySelectorAll('main, [role="main"], article')) {
+      if (!isIgnored(el)) return el;
+    }
+
+    // Fallback for pages without semantic landmarks: pick the most specific
+    // non-chrome container with readable paragraph text.
+    const body = doc.body;
+    if (!body) return null;
+    const CHROME = 'nav, header, footer, aside, script, style, noscript, template, #iic-toolbar-host, [data-iic-reading-view]';
+    const readableTextLength = (root: Element): { paragraphs: number; chars: number } => {
+      let paragraphs = 0;
+      let chars = 0;
+      for (const p of root.querySelectorAll('p')) {
+        if (p.closest(CHROME)) continue;
+        const len = (p.textContent ?? '').trim().length;
+        if (len > 0) {
+          paragraphs++;
+          chars += len;
+        }
+      }
+      return { paragraphs, chars };
+    };
+
+    const bodyStats = readableTextLength(body);
+    if (bodyStats.paragraphs < 2 && bodyStats.chars < 120) return null;
+
+    let best: Element | null = null;
+    let bestChars = 0;
+    let bestDepth = -1;
+    for (const candidate of body.querySelectorAll('section, div, [role="region"]')) {
+      if (candidate.closest(CHROME)) continue;
+      const stats = readableTextLength(candidate);
+      if (stats.paragraphs < 2 && stats.chars < 120) continue;
+      let depth = 0;
+      for (let cur = candidate.parentElement; cur; cur = cur.parentElement) depth++;
+      // Prefer highest paragraph text coverage; on ties (outer wrapper vs inner content div), prefer deeper.
+      if (stats.chars > bestChars || (stats.chars === bestChars && depth > bestDepth)) {
+        best = candidate;
+        bestChars = stats.chars;
+        bestDepth = depth;
+      }
+    }
+    return best ?? body;
   }
 
   /** The reading view while it is on the page, otherwise the page's own main text. */
