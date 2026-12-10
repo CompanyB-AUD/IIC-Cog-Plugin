@@ -47,6 +47,7 @@ Load the extension in Chrome (version 120+):
 
 - [User & installation guide](docs/user-guide.md)
 - [Release candidate & demo checklist](docs/release-candidate.md)
+- [Demo run-sheet for the final presentation](docs/demo-run-sheet.md)
 - [Developer guide](dev.md) and [Coding-agent instructions](AGENTS.md)
 - [Module authoring guide](modules/README.md)
 - [ADR 0001: Shared architecture baseline](docs/adr/0001-development-baseline.md)
