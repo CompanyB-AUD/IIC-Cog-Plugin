@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
+  <title>Practice quiz · Introduction to Research Methods (demo)</title>
+  <style>
+    body { margin: 0; font: 16px/1.4 Georgia, serif; color: #222; background: #fafafa; }
+    header.site { background: #1f3b5c; color: #fff; padding: 12px 24px; }
+    header.site a { color: #fff; }
+    main { max-width: 760px; margin: 0 auto; padding: 24px; }
+    fieldset { background: #fff; border: 1px solid #d7dce2; border-radius: 6px; padding: 16px; margin: 16px 0; }
+    legend { font-weight: 700; padding: 0 6px; }
+    label { display: block; margin: 8px 0; }
+    textarea { width: 100%; max-width: 640px; min-height: 80px; font: inherit; }
+    button[type="submit"] { padding: 10px 18px; font: inherit; background: #1f3b5c; color: #fff; border: none; border-radius: 6px; cursor: pointer; }
+    .result { margin-top: 16px; padding: 12px; background: #e8f4ec; border: 1px solid #8bc49e; }
+  </style>
+</head>
+<body>
+  <header class="site">
+    <strong>Demo LMS</strong> · <a href="/course.html">Course home</a> · <a href="/">Week 3 reading</a> · <a href="/instructions.html">Instructions</a>
+  </header>
+  <main id="content">
+    <h1>Week 3 Practice Quiz</h1>
+    <p>This synthetic quiz checks that reading tools preserve form values, never rewrite quiz options, and never trigger submission as a side effect. Nothing leaves your browser.</p>
+
+    <form id="practice-quiz">
+      <fieldset>
+        <legend>Question 1: Which quality makes a research question answerable in one semester?</legend>
+        <label><input type="radio" name="q1" value="narrow"> It names a specific group, setting, and time window.</label>
+        <label><input type="radio" name="q1" value="broad"> It asks about every university in the world without limits.</label>
+        <label><input type="radio" name="q1" value="yesno"> It can be answered with a single yes or no without evidence.</label>
+      </fieldset>
+
+      <fieldset>
+        <legend>Question 2: Select all items you should record in your research log.</legend>
+        <label><input type="checkbox" name="q2" value="versions"> Earlier versions of your question</label>
+        <label><input type="checkbox" name="q2" value="reasons"> Why you narrowed or changed the scope</label>
+        <label><input type="checkbox" name="q2" value="data"> What data you plan to collect</label>
+      </fieldset>
+
+      <fieldset>
+        <legend>Question 3: Draft a one-sentence research question below.</legend>
+        <label for="q3-text">Your draft question:</label>
+        <textarea id="q3-text" name="q3" placeholder="Type your draft question here..."></textarea>
+      </fieldset>
+
+      <button type="submit">Check answers locally</button>
+    </form>
+
+    <div id="quiz-result" class="result" role="status" aria-live="polite" hidden></div>
+  </main>
+  <script>
+    document.getElementById('practice-quiz').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const form = e.currentTarget;
+      const q1 = form.querySelector('input[name="q1"]:checked')?.value ?? 'unanswered';
+      const q2Count = form.querySelectorAll('input[name="q2"]:checked').length;
+      const q3Len = form.querySelector('#q3-text').value.trim().length;
+      const box = document.getElementById('quiz-result');
+      box.hidden = false;
+      box.textContent = `Checked locally: Q1 is ${q1 === 'narrow' ? 'correct' : q1}, Q2 selected ${q2Count}/3 items, Q3 length is ${q3Len} characters.`;
+    });
+  </script>
+</body>
+</html>

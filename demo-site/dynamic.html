@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
+  <title>Dynamic discussion · Introduction to Research Methods (demo)</title>
+  <style>
+    body { margin: 0; font: 16px/1.4 Georgia, serif; color: #222; background: #fafafa; }
+    header.site { background: #1f3b5c; color: #fff; padding: 12px 24px; }
+    header.site a { color: #fff; }
+    main { max-width: 780px; margin: 0 auto; padding: 24px; }
+    .controls { display: flex; flex-wrap: wrap; gap: 10px; margin: 16px 0; }
+    .controls button { padding: 8px 14px; font: inherit; background: #1f3b5c; color: #fff; border: none; border-radius: 6px; cursor: pointer; }
+    article.post { background: #fff; border: 1px solid #d7dce2; border-radius: 6px; padding: 14px 16px; margin: 12px 0; }
+    .banner { background: #e8f1fb; border-left: 4px solid #1f3b5c; padding: 10px 14px; margin: 12px 0; }
+  </style>
+</head>
+<body>
+  <header class="site">
+    <strong>Demo LMS</strong> · <a href="/course.html">Course home</a> · <a href="/">Week 3 reading</a>
+  </header>
+  <main id="content">
+    <h1>Dynamic Course Discussion</h1>
+    <p>This synthetic page simulates LMS pages that add content dynamically after initial load (#23, #24). Use the controls below to insert new replies or toggle a live banner while reading tools are active.</p>
+
+    <div class="controls">
+      <button type="button" id="add-reply">Add new student reply</button>
+      <button type="button" id="toggle-banner">Toggle announcement banner</button>
+    </div>
+
+    <div id="live-banner" class="banner" role="status" aria-live="polite" hidden>
+      New announcement: tutorial rooms for Thursday have been posted on the course home page.
+    </div>
+
+    <section id="thread" aria-label="Discussion thread">
+      <article class="post">
+        <h2>Reply 1 · Narrowing a library question</h2>
+        <p>I started with "How do students use the library?" and narrowed it to first-year students during exam week. That immediately made it clearer which logs and short interviews I would need.</p>
+      </article>
+      <article class="post">
+        <h2>Reply 2 · Keeping a revision log</h2>
+        <p>Writing down why I changed each draft saved time during supervision because I did not have to remember what I had already ruled out two weeks earlier.</p>
+      </article>
+    </section>
+  </main>
+  <script>
+    let count = 2;
+    document.getElementById('add-reply').addEventListener('click', () => {
+      count += 1;
+      const post = document.createElement('article');
+      post.className = 'post';
+      post.innerHTML = `<h2>Reply ${count} · Dynamically added note</h2><p>This reply (#${count}) was inserted into the DOM after page load to test dynamic-page stability, spacing rules, and clean teardown.</p>`;
+      document.getElementById('thread').append(post);
+    });
+    document.getElementById('toggle-banner').addEventListener('click', () => {
+      const banner = document.getElementById('live-banner');
+      banner.hidden = !banner.hidden;
+    });
+  </script>
+</body>
+</html>
