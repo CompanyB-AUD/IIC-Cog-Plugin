@@ -100,7 +100,7 @@ Each step: what the driver does, what the narrator says, what the room should se
 | Section | Time | Points to make | Evidence to show |
 |---|---|---|---|
 | Problem and motivation | 2 min | Digital exclusion in Ashesi's LMS-based learning. One shared classroom, not a separate one. | Sprint 1 stakeholder and barrier findings |
-| Personas, requirements, UX | 3 min | The five personas. Features named by what they do, not who they're for. Quick switches plus detail. | Personas (`docs/sprint-1/02-personas.md` on `sprint-1`), mockups, the FR table |
+| Personas, requirements, UX | 3 min | The five personas. Features named by what they do, not who they're for. Quick switches plus detail. | [Personas](sprint-1/02-personas.md), [mockups](design/mockups.md), the FR table in the [evaluation report](testing/evaluation-report.md#7-requirements-coverage-brief-42) |
 | Architecture and implementation | 4 min | MV3, least privilege, on-demand activation. One shared toolbar and preference store. Module lifecycle `init / apply / teardown`. A failing module can't take down the others. | Diagram in [release-candidate.md](release-candidate.md) |
 | *Live demo* | 6 min | This sheet. | |
 | Testing, evaluation, results | 3 min | 436 unit and 14 end-to-end tests in CI. Keyboard and focus checks. Performance (+110 ms load, honestly over target). Privacy audit. **Usability findings.** | [testing/](testing/) and CI runs |
@@ -108,7 +108,7 @@ Each step: what the driver does, what the narrator says, what the room should se
 
 ## 7. Likely Q&A questions
 
-- **"Where is the intelligence?"** The brief says deterministic features can be more appropriate than AI. Our examples: detecting reading blocks and sections, recognising instruction steps (with no invented steps), estimating reading time from a speed the student sets, and checking a page for barriers. We chose not to send student reading to an AI service; see privacy.
+- **"Where is the intelligence?"** The brief says deterministic features can be more appropriate than AI. Our examples: detecting reading blocks and sections, recognising instruction steps (with no invented steps), estimating reading time from a speed the student sets, and checking a page for barriers. We chose not to send student reading to an AI service. Full reasoning: [intelligent-computing.md](design/intelligent-computing.md).
 - **"How do you know it helps?"** Point to the usability sessions (`docs/testing/usability-*`). Only cite sessions that actually happened.
 - **"What about students who need both modules?"** Yaw (P2) needs our spacing plus Company A's text-to-speech. That is why there is one toolbar and one preference store; the shared contract is ADR 0001. Integration with Company A's module is still pending.
 - **"What data do you keep?"** Settings, plus the hostnames of any site the student turned off, stored locally only. No identity, no diagnosis, no browsing history, no analytics.
