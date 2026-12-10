@@ -180,6 +180,28 @@ export class PrefsStore {
     });
   }
 
+  /** Enables or disables the extension on a specific hostname (#15, AC-E1.4). */
+  setSiteDisabled(hostname: string, disabled: boolean): Promise<void> {
+    const normalized = hostname.trim().toLowerCase();
+    if (!HOSTNAME.test(normalized)) {
+      return Promise.reject(new Error(`Invalid hostname "${hostname}"`));
+    }
+    return this.write((doc) => {
+      const next = doc.disabledSites.filter((s) => s !== normalized);
+      if (disabled) next.push(normalized);
+      doc.disabledSites = next.slice(0, MAX_SITES);
+    });
+  }
+
+  setEnabledGlobally(enabled: boolean): Promise<void> {
+    if (typeof enabled !== 'boolean') {
+      return Promise.reject(new Error('enabledGlobally must be a boolean'));
+    }
+    return this.write((doc) => {
+      doc.enabledGlobally = enabled;
+    });
+  }
+
   setToolbarDock(dock: ToolbarDock): Promise<void> {
     if (dock !== 'left' && dock !== 'right') {
       return Promise.reject(new Error(`Invalid toolbar dock "${String(dock)}"`));
