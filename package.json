@@ -15,6 +15,7 @@
     "test:e2e": "pnpm build && playwright test --trace off"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
     "@playwright/test": "1.63.0",
     "@types/chrome": "0.3.7",
     "jsdom": "31.0.0",
