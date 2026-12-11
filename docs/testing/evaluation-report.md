@@ -8,8 +8,8 @@ For assessors. The report brings together the test cases, the accessibility eval
 
 | Area | Status | Evidence |
 |---|---|---|
-| Functional testing | ✅ 436 automated unit tests and 14 end-to-end browser tests pass, locally and in CI | §2 |
-| Accessibility of the toolbar, automated and inspected | ✅ Keyboard, focus, names and states, status messages, contrast and target size checked | §3 |
+| Functional testing | ✅ 436 automated unit tests and 18 end-to-end browser tests pass locally (14 also in CI on `b8d9a98`; the 4 accessibility tests were added on 11 Dec) | §2 |
+| Accessibility of the toolbar, automated and inspected | ✅ Keyboard, focus, names and states, status messages, contrast and target size checked; axe-core finds 0 WCAG 2.2 A/AA violations; reflow at 200% and 400% zoom and reduced motion tested | §3 |
 | Accessibility with assistive technology (screen reader) | ✅ NVDA pass by a team member: 6 of 6 tasks pass after one defect (slider value read twice) was fixed and re-checked (#41) | §3.2 |
 | Usability with representative users | ⏳ to complete (#44). The plan, consent sheet and record template are ready. | §4 |
 | Internal team testing (not user evidence) | ✅ 11 defects found on 10 Dec, all fixed | §4.3 |
@@ -48,7 +48,7 @@ For assessors. The report brings together the test cases, the accessibility eval
 
 ### 2.3 End-to-end test cases
 
-All 14 passed locally on 10 Dec 2026 and in CI on `b8d9a98`.
+E1–E14 passed locally on 10 Dec 2026 and in CI on `b8d9a98`. E15–E18 were added on 11 Dec 2026 (#41) and all 18 passed locally.
 
 | # | Test case | Expected result | Actual |
 |---|---|---|---|
@@ -66,6 +66,10 @@ All 14 passed locally on 10 Dec 2026 and in CI on `b8d9a98`.
 | E12 | Reading mode on a scroll-locked site | With `html, body { overflow: hidden }` (LinkedIn-style), reading mode can scroll; the lock returns when turned off | Pass |
 | E13 | Reading ruler | Follows lines with the arrow keys; page fields stay usable | Pass |
 | E14 | Turn off on this site | The DOM matches the pre-extension snapshot and stays off after reload (AC-E1.4) | Pass |
+| E15 | axe-core scan of the toolbar (AC-E8.3) | No WCAG 2.2 A/AA violations when closed, open (with options, a result message and Reading mode on), and during the reset question | Pass: 0 violations; 13, 22 and 22 rules passed |
+| E16 | 200% browser zoom (640 × 360 CSS px) | No panel content off-screen or clipped sideways; the last control can be scrolled to and used; Escape backs out and closes; the launcher stays on-screen | Pass |
+| E17 | 400% zoom / WCAG 1.4.10 reflow (320 × 256 CSS px) | As E16 | Pass |
+| E18 | `prefers-reduced-motion: reduce` | Toolbar buttons have no transition (control run without the preference does); no animations run in the toolbar after using it | Pass |
 
 Feature-specific manual test notes are in [27-focus-modes](27-focus-modes.md), [31-reading-progress](31-reading-progress.md) and [32-instructions-as-steps](32-instructions-as-steps.md).
 
@@ -89,11 +93,12 @@ Method: **A** = automated test, **I** = code inspection, **M** = measured.
 | 2.4.7 Focus visible | 3 px outline on every control, 4 px with a white gap on the launcher | I, M | Meets |
 | 2.4.11 Focus not obscured (minimum) | On wide screens the page is pushed aside instead of covered; the launcher hides while the panel is open so it can't cover controls (fixed in #100) | A (E1, unit) | Meets on ≥ 640 px wide screens. Below that the panel covers the page, which is the documented behaviour. |
 | 2.5.8 Target size (minimum) | Toggles and buttons are at least 44×44 px; the launcher is 48×48 px | I | Meets |
-| 2.3.3 / reduced motion | Toolbar animations only run under `prefers-reduced-motion: no-preference` | I | Meets |
+| 1.4.4 Resize text / 1.4.10 Reflow | At 200% zoom and at 320 CSS px wide (400%), nothing in the panel is off-screen or cut off and every control can be reached; below 640 px the panel takes the full width | A (E16, E17) | Meets for the toolbar. Emulated zoom in Playwright, not a manual zoom test in Chrome. |
+| 2.3.3 / reduced motion | Toolbar transitions only run under `prefers-reduced-motion: no-preference`; with `reduce` there are none and no animations run | A (E18), I | Meets |
 | 4.1.2 Name, role, value | Toggles expose `aria-pressed`; sliders expose `aria-valuetext`; the launcher exposes `aria-expanded` and `aria-controls` | A, I, NVDA (§3.2) | Meets. Confirmed with NVDA. |
 | 4.1.3 Status messages | Changes and results are announced through a polite `role=status` region without moving focus | A (E3, E9), NVDA (§3.2) | Meets. Confirmed with NVDA (one duplicate slider announcement found and fixed). |
 
-**Not run:** an axe-core scan. It is planned in the Sprint 1 plan (E8, Should) but not added to CI. Automated scans would only supplement the checks above.
+**Automated scan:** axe-core 4.14.1 runs against the toolbar (E15, WCAG 2.0–2.2 A/AA rules) in every end-to-end run, including CI. It reported 0 violations. Automated scans catch only part of WCAG, so this supplements the manual checks in this section and §3.2; it is not a conformance claim.
 
 ### 3.2 Assistive technology testing (#41)
 
@@ -105,7 +110,7 @@ Method: **A** = automated test, **I** = code inspection, **M** = measured.
 | Turn on Reading mode (quick switch) | Name and state "pressed" or "not pressed" announced; change announced | "Reading mode toggle button not pressed, Show only the main text in a clean, single column", then "pressed", then "Reading mode on" | ✅ Pass |
 | Move the Line spacing slider | Value announced with its unit | "Line spacing slider 1.8×", then "1.9×", "1.9×", "2×", "2×". Each new value was **read twice**. Turning on Text spacing was announced correctly ("toggle button not pressed … pressed … Text spacing on"). | ⚠️ Fail, then fixed: the visible value next to the slider (`<output>`) is a live region by default, so it repeated the slider's own value. It is now hidden from screen readers (#105, with a regression test). ✅ Re-check on 11 Dec: "Line spacing slider 1.6×", then "1.8×", "1.9×", each read once. |
 | Check this page | The result is announced once, without moving focus | "Check this page button", then once: "Page check found none of the barriers it looks for. It checks only a few things, so this is not a full accessibility check." | ✅ Pass |
-| Reset all settings | The confirmation question is read; Cancel and confirm are reachable | "Reset all settings? This turns off every feature and restores the page. grouping, Cancel button", then the same question with "Reset button"; then "Reset all settings button" | ✅ Pass for reading the question and reaching both buttons. Neither Cancel nor Reset was pressed, so confirming the reset (and its "All settings reset to defaults" message) was not tested with NVDA. |
+| Reset all settings | The confirmation question is read; Cancel and confirm are reachable | "Reset all settings? This turns off every feature and restores the page. grouping, Cancel button", then the same question with "Reset button"; then "Reset all settings button" | ✅ Pass for reading the question and reaching both buttons. Neither Cancel nor Reset was pressed: the tester left the question (Escape backs out of it and returns focus to Reset all settings, as E16 also checks). Confirming the reset and its "All settings reset to defaults" message was not tested with NVDA. |
 | Escape | Focus returns to where you were and this is announced | "Reading tools button collapsed, Reading tools (Alt+Shift+A)" | ✅ Pass: the panel closed and focus returned to the launcher, where the tester started. |
 
 **Not tested:** Windows Narrator, JAWS and VoiceOver; screen-reader use of the page features themselves (reading mode content, sections, spotlight); a screen-reader user's own judgement of usability.
@@ -207,6 +212,5 @@ The lecturer story ("understand barriers in my materials") is met by **Check thi
 1. Complete at least 3–5 usability sessions or labelled simulations (#44) before the presentation and record them in §4.2. If time allows, confirm a reset with NVDA and repeat §3.2 with Narrator.
 2. Defer initialising features that are off, to meet the page-load budget.
 3. Remove the build tool's web-accessible entry (fingerprinting).
-4. Add an axe-core scan of the toolbar to CI.
-5. Build presets (#20), then styled captions and transcripts (#35, #36).
-6. Integrate Company A's module through the shared contract (#10, #24).
+4. Build presets (#20), then styled captions and transcripts (#35, #36).
+5. Integrate Company A's module through the shared contract (#10, #24).

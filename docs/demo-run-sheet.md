@@ -103,7 +103,7 @@ Each step: what the driver does, what the narrator says, what the room should se
 | Personas, requirements, UX | 3 min | The five personas. Features named by what they do, not who they're for. Quick switches plus detail. | [Personas](sprint-1/02-personas.md), [mockups](design/mockups.md), the FR table in the [evaluation report](testing/evaluation-report.md#7-requirements-coverage-brief-42) |
 | Architecture and implementation | 4 min | MV3, least privilege, on-demand activation. One shared toolbar and preference store. Module lifecycle `init / apply / teardown`. A failing module can't take down the others. | Diagram in [release-candidate.md](release-candidate.md) |
 | *Live demo* | 6 min | This sheet. | |
-| Testing, evaluation, results | 3 min | 436 unit and 14 end-to-end tests in CI. Keyboard and focus checks. Performance (+110 ms load, honestly over target). Privacy audit. **Usability findings.** | [testing/](testing/) and CI runs |
+| Testing, evaluation, results | 3 min | 436 unit and 18 end-to-end tests in CI. Keyboard and focus checks; NVDA pass; axe scan (0 violations); 400% zoom and reduced motion. Performance (+110 ms load, honestly over target). Privacy audit. **Usability findings.** | [testing/](testing/) and CI runs |
 | Lessons, limits, future work | 2 min | Company A integration still pending (#10). No captions or transcripts. Presets designed but not built. Honest "can't fix" list. | User guide §7 |
 
 ## 7. Likely Q&A questions
