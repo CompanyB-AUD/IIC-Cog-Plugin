@@ -2,7 +2,7 @@
 
 Company B · IIC Reading Tools · release [`v0.1.0-rc2`](https://github.com/CompanyB-AUD/IIC-Cog-Plugin/releases/tag/v0.1.0-rc2) (`main` at `b8d9a98`). Compiled 10 December 2026.
 
-For assessors. The report brings together the test cases, the accessibility evaluation, usability findings and limitations, and links to the detailed evidence. **Sections marked "⏳ to complete" are waiting on work people must do (usability sessions). They must be filled in with real results, not estimates.**
+For assessors. The report brings together the test cases, the accessibility evaluation, usability findings and limitations, and links to the detailed evidence. **Anything marked "⏳" is waiting on work people must do and must be filled in with real results, not estimates.**
 
 ## 1. Summary
 
@@ -11,7 +11,7 @@ For assessors. The report brings together the test cases, the accessibility eval
 | Functional testing | ✅ 436 automated unit tests and 18 end-to-end browser tests pass locally (14 also in CI on `b8d9a98`; the 4 accessibility tests were added on 11 Dec) | §2 |
 | Accessibility of the toolbar, automated and inspected | ✅ Keyboard, focus, names and states, status messages, contrast and target size checked; axe-core finds 0 WCAG 2.2 A/AA violations; reflow at 200% and 400% zoom and reduced motion tested | §3 |
 | Accessibility with assistive technology (screen reader) | ✅ NVDA pass by a team member: 6 of 6 tasks pass after one defect (slider value read twice) was fixed and re-checked (#41) | §3.2 |
-| Usability with representative users | ⏳ to complete (#44). The plan, consent sheet and record template are ready. | §4 |
+| Usability with participants | ✅ 3 self-directed sessions (U01–U03) on real websites; 7 findings, 1 expected, 6 open | §4.2 |
 | Internal team testing (not user evidence) | ✅ 11 defects found on 10 Dec, all fixed | §4.3 |
 | Performance | ⚠️ 4 of 5 budgets met. Page load is +110 ms against a 100 ms target. | §5 |
 | Privacy and security | ✅ Least privilege, no data collection. One fingerprinting item is open. | §6 |
@@ -93,7 +93,7 @@ Method: **A** = automated test, **I** = code inspection, **M** = measured.
 | 2.4.7 Focus visible | 3 px outline on every control, 4 px with a white gap on the launcher | I, M | Meets |
 | 2.4.11 Focus not obscured (minimum) | On wide screens the page is pushed aside instead of covered; the launcher hides while the panel is open so it can't cover controls (fixed in #100) | A (E1, unit) | Meets on ≥ 640 px wide screens. Below that the panel covers the page, which is the documented behaviour. |
 | 2.5.8 Target size (minimum) | Toggles and buttons are at least 44×44 px; the launcher is 48×48 px | I | Meets |
-| 1.4.4 Resize text / 1.4.10 Reflow | At 200% zoom and at 320 CSS px wide (400%), nothing in the panel is off-screen or cut off and every control can be reached; below 640 px the panel takes the full width | A (E16, E17) | Meets for the toolbar. Emulated zoom in Playwright, not a manual zoom test in Chrome. |
+| 1.4.4 Resize text / 1.4.10 Reflow | At 200% zoom and at 320 CSS px wide (400%), nothing in the panel is off-screen or cut off and every control can be reached; below 640 px the panel takes the full width | A (E16, E17), M | Meets for the toolbar. Emulated in Playwright (E16, E17) and confirmed by a team member with browser zoom in Chrome on 11 Dec 2026. |
 | 2.3.3 / reduced motion | Toolbar transitions only run under `prefers-reduced-motion: no-preference`; with `reduce` there are none and no animations run | A (E18), I | Meets |
 | 4.1.2 Name, role, value | Toggles expose `aria-pressed`; sliders expose `aria-valuetext`; the launcher exposes `aria-expanded` and `aria-controls` | A, I, NVDA (§3.2) | Meets. Confirmed with NVDA. |
 | 4.1.3 Status messages | Changes and results are announced through a polite `role=status` region without moving focus | A (E3, E9), NVDA (§3.2) | Meets. Confirmed with NVDA (one duplicate slider announcement found and fixed). |
@@ -121,13 +121,40 @@ Method: **A** = automated test, **I** = code inspection, **M** = measured.
 
 The [usability evaluation plan](usability-evaluation-plan.md) defines the tasks, participants (voluntary, with informed consent and **no diagnosis questions**), the measures (task completion, errors, feedback) and the analysis. It also allows clearly labelled simulations if there are too few volunteers. The [consent sheet](usability-consent.md) and [session record](usability-session-record.md) are ready.
 
-### 4.2 Sessions with participants
+### 4.2 Sessions with participants (#44)
 
-⏳ **To complete (#44).** Summarise each session here using codes only (U01…). Never commit filled-in session records (plan §4).
+**What was done:** three participants tried the release candidate on real websites they visited themselves, then gave written feedback. Each session is recorded here by code only. These were informal, self-directed sessions: there were no set tasks, timings or error counts as the [plan](usability-evaluation-plan.md) proposed, and participants chose their own sites. ⏳ Team to confirm that the consent sheet was used for each participant.
 
-| Code | Session type (participant / simulation) | Tasks completed | Main problems seen | Change made as a result |
+| Code | Session type | Sites | What they tried | Main problems seen | Change made |
+|---|---|---|---|---|---|
+| U01 | Participant, self-directed, written notes | A passport-application information page | Every control: reading mode, ruler, dock, reset all, turn off on this site, sections, spacing, progress and reading speed, steps, hide distractions, spotlight, stop motion, sound alerts, page check | Didn't know why reading speed is 200 wpm; read Spotlight as "makes the text grey" (missed that it follows the arrow keys); thought Check this page "checks the page for any changes" | None yet (see themes) |
+| U02 | Participant, self-directed, notes | YouTube, Google Search, Gmail, Wikipedia | Several features, including reading mode and sections | Couldn't tell where they were in reading mode; sound alerts "didn't work"; steps could not be tried (no instructions on those pages); unsure what each feature was meant to do | None yet |
+| U03 | Participant, self-directed, written notes | Tinkercad and a cyber-security website | Reading mode, ruler, progress and others | Reading mode showed only the first section of the page on both sites; the ruler is "quite sensitive"; progress reached 100% with about half the page left; some features could not be tried because of site restrictions | None yet |
+
+**What worked, in participants' words:**
+- **Reading mode** (U01): "The words become legible … Easy to read."
+- **Sections** (U01): "easier to read without it looking cumbersome." It "made sense on Wikipedia" (U02).
+- **Text spacing** (U01): "easier to read one sentence at a time."
+- **Steps as a checklist** (U01): "Easier to read."
+- **Overall** (U03): "works quite well and smoothly."
+- **Dock, reset all and turn off on this site** behaved as described (U01).
+
+#### Findings by theme
+
+| # | Finding | Seen in | Likely cause | Status |
 |---|---|---|---|---|
-| | | | | |
+| T1 | People can't always tell what a feature is for or how to use it | U01 (Spotlight, Check this page, reading speed), U02 | Spotlight's visible hint mentions the arrow keys but was missed; **Check this page and the reading-speed slider have no hint**. The user guide explains these, but people don't open it. | Open. Add short hints, e.g. "Looks for 5 common barriers (missing captions, image descriptions …)" and "An average adult reads about 200 words a minute. Change it to match you." |
+| T2 | Reading mode showed only the first part of some pages | U03 (2 sites) | Suspected: Readability keeps one best-scoring block of text. Pages built as separate sections (landing pages, apps like Tinkercad) lose the rest. Not reproduced by the team. | Open. Known limitation ("built for articles", §8). The fallback message could say when only part of the page was kept. |
+| T3 | Progress reached 100% with half the page left | U03 | Suspected: progress measures only the detected main content (`main`, `[role=main]` or the **first** `article` on the page), not the whole page. Not reproduced by the team. | Open. Prefer `main` over the first `article`, and measure the largest one. |
+| T4 | Lost place in reading mode | U02 | Reading mode keeps the paragraph you were on in view (E11), but nothing marks it | Open. Briefly highlight the paragraph you were on. |
+| T5 | Ruler is too sensitive | U03 | The ruler follows every mouse movement | Open. Needs more detail from the participant; consider following only on click or keys. |
+| T6 | Features with nothing to act on seem broken | U01 (stop motion, sound alerts), U02 (sound alerts, steps) | On pages with no animation, sound or instructions these features do nothing visible and say nothing | Open. Say "Nothing to stop on this page" and similar. U02's sound alerts on YouTube were not re-tested by the team. |
+| T7 | Some sites block features | U03 | Some pages restrict extensions or are built as apps | Expected; documented in §8 and the user guide |
+
+**Limits of this evaluation:**
+- Three participants is a small sample, and they may not represent the intended users.
+- Sessions were self-directed, with no set tasks or measures, so completion rates can't be reported.
+- Findings T2 and T3 are each from one participant and have not been reproduced.
 
 ### 4.3 Internal team testing, 10 December 2026 (team members, not representative users)
 
@@ -209,7 +236,7 @@ The lecturer story ("understand barriers in my materials") is met by **Check thi
 - Desktop Chrome only.
 
 **Recommendations, in priority order:**
-1. Complete at least 3–5 usability sessions or labelled simulations (#44) before the presentation and record them in §4.2. If time allows, confirm a reset with NVDA and repeat §3.2 with Narrator.
+1. Fix the usability findings in §4.2, starting with T1 (hints) and T3 (progress measuring the wrong part of the page), then re-test with participants. If time allows, confirm a reset with NVDA and repeat §3.2 with Narrator.
 2. Defer initialising features that are off, to meet the page-load budget.
 3. Remove the build tool's web-accessible entry (fingerprinting).
 4. Build presets (#20), then styled captions and transcripts (#35, #36).
