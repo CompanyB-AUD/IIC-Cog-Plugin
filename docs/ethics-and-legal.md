@@ -48,4 +48,4 @@ The [usability evaluation plan](testing/usability-evaluation-plan.md) (#44) foll
 - **Risk: shifting responsibility.** An institution could treat the plugin as a reason not to fix inaccessible content. We counter this by stating limits and by giving lecturers the page check.
 - **Risk: false confidence.** A "clean" page check could be misread as "accessible". The message says it is not a full check.
 - **Risk: digital divide.** The tools need desktop Chrome. Students who study mainly on phones (persona P2 sometimes does) can't use them.
-- **Open:** Company A's visual-accessibility module is not integrated yet. A student who needs both (persona P2: spacing **and** text-to-speech) does not yet get one combined tool.
+- **Partly resolved:** a student who needs both companies' tools (persona P2: spacing **and** text-to-speech) gets one combined toolbar in Company A's integrated build ([`integration/classroom-access`](https://github.com/Patience3/IIC-Visual-Plugin/tree/integration/classroom-access) branch). The releases in this repository still contain Company B's tools only.

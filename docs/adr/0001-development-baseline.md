@@ -2,7 +2,8 @@
 
 | | |
 |---|---|
-| **Status** | **Proposed.** Company A has not reviewed or accepted any decision in this record. |
+| **Status** | **Proposed.** No joint meeting has recorded acceptance of these decisions. |
+| **Implemented by Company A** | Company A built their visual module against this proposed contract (`apiVersion: 1`, shared toolbar, one `iic.prefs` store, D2 option A: one repository) on their [`integration/classroom-access`](https://github.com/Patience3/IIC-Visual-Plugin/tree/integration/classroom-access) branch, commit [`546f7a5`](https://github.com/Patience3/IIC-Visual-Plugin/commit/546f7a5), 11 Dec 2026. That is evidence the contract works for both companies, not a recorded acceptance. |
 | **Issue** | [#10](https://github.com/CompanyB-AUD/IIC-Cog-Plugin/issues/10) · parent epic [#3](https://github.com/CompanyB-AUD/IIC-Cog-Plugin/issues/3) |
 | **Proposed by** | Company B, Core and Integration team |
 | **Must agree** | Company A and Company B, recorded at a joint meeting ([agenda](../integration/10-joint-architecture-agenda.md)) |

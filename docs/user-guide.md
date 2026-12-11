@@ -81,7 +81,7 @@ Your choices are saved on this computer and come back the next time you open the
   - Moving images from other websites can't always be paused.
 - **No captions or transcripts.** The tools flag missing captions but do not create them.
 - **Desktop Chrome only.** Not tested in other browsers or on phones.
-- **This build has Company B's reading tools only.** Text size, contrast and screen-reading features come from Company A's module, which is not in this build yet.
+- **This build has Company B's reading tools only.** Text size, contrast and read-aloud come from Company A's module. The combined build is on Company A's [`integration/classroom-access`](https://github.com/Patience3/IIC-Visual-Plugin/tree/integration/classroom-access) branch; it is not in the releases here.
 
 ## 8. Something went wrong?
 
