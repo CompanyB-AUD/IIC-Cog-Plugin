@@ -42,7 +42,7 @@ We'd like to watch you try the tool on some practice course pages and hear what 
 
 - Taking part is **completely voluntary**.
 - You can **skip any task or question**, or **stop at any time**, without giving a reason. Nothing bad happens if you do, and it has no effect on your grades or your relationship with anyone on the team.
-- Until our report is published (around 10 December 2026), you can ask us to remove your notes. Contact the session moderator: *[moderator's preferred contact, filled in before sessions]*.
+- Until we submit our final report, you can ask us to remove your notes. Contact the session moderator: *[moderator's preferred contact, filled in before sessions]*.
 
 ## Questions
 

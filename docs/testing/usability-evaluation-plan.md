@@ -52,7 +52,7 @@ These are **questions to learn from**, not pass or fail tests. With 8–10 short
 
 ### 3.2 Recruitment
 
-- Use an open invitation, for example a class group message: "We're testing a browser tool that makes course pages easier to read. 10 minutes, any student welcome."
+- Use an open invitation, for example a class group message: "We're testing a browser tool that makes course pages easier to read. 10 minutes, any student welcome." The ready-to-send messages are in [usability-recruitment-messages.md](usability-recruitment-messages.md).
 - Interested students choose any study situations that apply to them **if they want to**. That's optional, and the only thing used to balance the mix.
 - **Never ask about diagnoses, disabilities or medical history**, during recruitment or during the session. If a participant volunteers this, don't write it down.
 - No payment. If the team offers snacks or similar, offer them to everyone equally, whether or not they finish.
