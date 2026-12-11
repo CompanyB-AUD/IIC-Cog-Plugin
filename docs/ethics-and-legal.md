@@ -1,6 +1,6 @@
 # Ethical, legal and social responsibility (rubric G)
 
-Company B · IIC Reading Tools · release `v0.1.0-rc2`. For assessors, and for the team preparing the Q&A.
+Company B · IIC Reading Tools · release `v0.1.0-rc3`. For assessors, and for the team preparing the Q&A.
 
 This page says which ethical principles and legal frameworks shaped the product, how each one shows up in the software, and where we still fall short. It is not legal advice: no lawyer has reviewed the product.
 
