@@ -1,6 +1,6 @@
 # Testing and evaluation report (deliverable 7, rubric E)
 
-Company B · IIC Reading Tools · release [`v0.1.0-rc2`](https://github.com/CompanyB-AUD/IIC-Cog-Plugin/releases/tag/v0.1.0-rc2) (`main` at `b8d9a98`). Compiled 10 December 2026.
+Company B · IIC Reading Tools · release [`v0.1.0-rc3`](https://github.com/CompanyB-AUD/IIC-Cog-Plugin/releases/tag/v0.1.0-rc3). Compiled 10 December 2026, updated 11 December 2026.
 
 For assessors. The report brings together the test cases, the accessibility evaluation, usability findings and limitations, and links to the detailed evidence. **Anything marked "⏳" is waiting on work people must do and must be filled in with real results, not estimates.**
 

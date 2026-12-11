@@ -4,7 +4,7 @@ For assessors and for the Q&A. The brief says "*Intelligent computing does not n
 
 ## 1. The decision
 
-Every feature in release `v0.1.0-rc2` uses **deterministic, local content analysis**. The extension reads the page's structure and text, infers something useful from it, and changes only how the page is *shown*. Nothing is sent to a server, and the same page always gives the same result.
+Every feature in release `v0.1.0-rc3` uses **deterministic, local content analysis**. The extension reads the page's structure and text, infers something useful from it, and changes only how the page is *shown*. Nothing is sent to a server, and the same page always gives the same result.
 
 This is a change from the Sprint 1 plan. [Document 3, E5](../sprint-1/03-mvp-scope-and-epics.md#4-epics-in-detail) planned a hybrid: deterministic Must features, plus two **Should** AI features ("Simplify passage" and "Key points", #33) that were off by default and opt-in. We built every deterministic Must feature first, as planned. The AI features were **not built** in the time available. The reasons in §3 are why we did not rush them in at the end.
 

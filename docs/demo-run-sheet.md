@@ -13,7 +13,7 @@ Fill in the names before the rehearsal:
 
 ## 1. The day before
 
-- [ ] Download the zip from the latest release (`v0.1.0-rc2` or later), unzip it, and load it unpacked on **both** demo laptops ([user guide §1](user-guide.md#1-install-chrome-120-or-newer-on-a-computer)). Do not demo from a development build.
+- [ ] Download the zip from the latest release (`v0.1.0-rc3` or later), unzip it, and load it unpacked on **both** demo laptops ([user guide §1](user-guide.md#1-install-chrome-120-or-newer-on-a-computer)). Do not demo from a development build.
 - [ ] Use a **separate Chrome profile** called "Demo", with no other extensions, no bookmarks bar and no signed-in accounts. Pin the IIC Reading Tools icon.
 - [ ] On each laptop, run `pnpm install --frozen-lockfile`, then check that `pnpm demo` serves `http://localhost:4173/`. The demo site runs locally, so the demo needs **no internet**.
 - [ ] Do one full timed run with the driver and the narrator. Aim for 5½ minutes to leave slack.
