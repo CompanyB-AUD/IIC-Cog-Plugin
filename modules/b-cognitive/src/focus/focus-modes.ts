@@ -4,7 +4,7 @@
  * It gives the toolbar two independent toggles in the Focus group:
  *
  *   Hide distractions  "Dim sidebars and banners and keep the page"
- *   Spotlight          "Dim everything except the part you are reading"
+ *   Spotlight          "Keeps the paragraph you are reading clear and greys out the rest"
  *
  * Both DIM instead of removing anything, so they are reversible by definition: turning one
  * off removes a rule set (and, for the spotlight, two attributes). The page text is never
@@ -82,7 +82,9 @@ export function createFocusModes(doc?: Document) {
         setting: 'spotlight',
         label: 'Spotlight',
         // The keys are invisible otherwise, so the description is where people learn them.
-        description: 'Dim everything except the part you are reading. Move it with the Up and Down arrow keys.',
+        // #44 (T1): a participant read this as "makes the text grey", so say what stays clear first.
+        description:
+          'Keeps the paragraph you are reading clear and greys out the rest. Press the Up and Down arrow keys to move to the next paragraph.',
       },
     ],
 

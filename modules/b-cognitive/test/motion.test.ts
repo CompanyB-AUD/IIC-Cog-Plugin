@@ -35,7 +35,7 @@ async function setup() {
     await prefs.setValue(mod.id, 'stopMotion', on);
     await registry.applyOne(mod.id);
   };
-  return { mod, registry, set };
+  return { mod, registry, set, hooks };
 }
 
 const html = () => document.documentElement.outerHTML.replace(' style=""', '');
@@ -330,5 +330,25 @@ describe('leaving the page and safety', () => {
     expect(document.getElementById('a')?.textContent).toBe('Keep me.');
     expect(document.getElementById('l')?.getAttribute('href')).toBe('#x');
     expect((document.getElementById('i') as HTMLInputElement).value).toBe('answer');
+  });
+});
+
+describe('says when there is nothing to stop (#44, T6)', () => {
+  it('tells the user once when they turn it on and nothing on the page moves', async () => {
+    const { set, hooks } = await setup();
+    const notify = hooks.notify;
+    await set(true);
+    expect(notify).toHaveBeenCalledTimes(1);
+    expect(notify.mock.calls[0]?.[0]).toMatch(/Nothing is moving on this page/);
+    await set(true); // applying again is not "turning on"
+    expect(notify).toHaveBeenCalledTimes(1);
+  });
+
+  it('says nothing when there is something to stop', async () => {
+    document.querySelector('article')!.append(fakeImage('/spinner.gif'));
+    const { set, hooks } = await setup();
+    const notify = hooks.notify;
+    await set(true);
+    expect(notify).not.toHaveBeenCalled();
   });
 });

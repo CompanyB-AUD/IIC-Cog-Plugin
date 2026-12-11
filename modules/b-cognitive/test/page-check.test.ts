@@ -234,7 +234,9 @@ describe('b.page-check module', () => {
     const before = document.body.innerHTML;
     const { module, registry } = await setup(PLANTED);
     expect(registry.statusOf(PAGE_CHECK_ID)).toBe('active');
-    expect(module.controls).toEqual([{ kind: 'action', id: 'check', label: 'Check this page' }]);
+    expect(module.controls).toEqual([
+      { kind: 'action', id: 'check', label: 'Check this page', description: expect.stringMatching(/never changes the page/) },
+    ]);
     expect(module.latestReport()).toBeNull();
     expect(document.body.innerHTML).toBe(before);
     expect(document.querySelectorAll('style[data-iic-style]')).toHaveLength(0);

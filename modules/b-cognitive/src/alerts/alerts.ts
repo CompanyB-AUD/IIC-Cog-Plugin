@@ -96,6 +96,12 @@ function hasCaptions(media: HTMLMediaElement): boolean {
   return false;
 }
 
+/** #44, finding T6: a participant saw no alert and thought the feature "didn't work". */
+export const ALERT_MESSAGES = {
+  noMedia:
+    'Sound alerts are on. There is no audio or video on this page that the plugin can see yet. Sound from videos embedded from other websites cannot be detected.',
+} as const;
+
 export function createAlerts(doc?: Document) {
   const page = (): Document => doc ?? document;
 
@@ -107,6 +113,8 @@ export function createAlerts(doc?: Document) {
   let hideTimer: ReturnType<typeof setTimeout> | null = null;
   /** Videos we attached a badge to, so teardown only removes ours. */
   const badged = new Set<HTMLVideoElement>();
+  /** The first apply() restores saved settings on page load: no notice then, only when turned on. */
+  let applied = false;
 
   function clearToast(): void {
     if (hideTimer) {
@@ -247,13 +255,27 @@ export function createAlerts(doc?: Document) {
     /** Safe to call again and again: what is already handled is skipped. */
     apply(settings: ModuleSettings) {
       if (!ctx) return;
+      const firstApply = !applied;
+      applied = true;
       if (settings.enabled !== true) {
         release();
         return;
       }
+      const turningOn = !active;
       active = true;
       ctx.style.addRules(RULES, CSS);
       attachPlayListener();
+      if (turningOn) {
+        const media = [...page().querySelectorAll<HTMLMediaElement>('video, audio')];
+        // A "play" event only fires when media STARTS. Something already playing when alerts
+        // are turned on would never be announced, so say so now (#44, T6).
+        const playing = media.find((m) => !m.paused && !m.ended);
+        if (playing) {
+          showToast(`${playing instanceof HTMLVideoElement ? 'A video' : 'An audio clip'} on this page is playing.`);
+        } else if (media.length === 0 && !firstApply) {
+          ctx.notify(ALERT_MESSAGES.noMedia, 'info');
+        }
+      }
       // Prefer core detection when available, then a full document scan for badges.
       for (const media of ctx.detect.media()) {
         if (media instanceof HTMLVideoElement) badgeVideo(media);
@@ -264,6 +286,7 @@ export function createAlerts(doc?: Document) {
 
     teardown() {
       release();
+      applied = false;
       ctx = null;
     },
   });

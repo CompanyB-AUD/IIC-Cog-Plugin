@@ -265,3 +265,34 @@ describe('teardown and idempotence', () => {
     expect(sheet()).toBeNull();
   });
 });
+
+describe('says when there is nothing to listen for (#44, T6)', () => {
+  it('tells the user when they turn it on and the page has no audio or video', async () => {
+    const { set, hooks } = await setup();
+    expect(hooks.notify).not.toHaveBeenCalled(); // not on page load
+    await set(true);
+    expect(hooks.notify).toHaveBeenCalledTimes(1);
+    expect(hooks.notify.mock.calls[0]?.[0]).toMatch(/no audio or video on this page/);
+    expect(hooks.notify.mock.calls[0]?.[0]).toMatch(/embedded from other websites/);
+    await set(true);
+    expect(hooks.notify).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows an alert straight away for a video that is already playing', async () => {
+    const video = fakeVideo({ captions: true });
+    Object.defineProperty(video, 'paused', { value: false, configurable: true });
+    document.getElementById('content')!.append(video);
+    const { set, hooks } = await setup();
+    await set(true);
+    expect(toast()?.textContent).toContain('A video on this page is playing.');
+    expect(hooks.notify).not.toHaveBeenCalled();
+  });
+
+  it('says nothing extra when there is media that is not playing', async () => {
+    document.getElementById('content')!.append(fakeAudio());
+    const { set, hooks } = await setup();
+    await set(true);
+    expect(hooks.notify).not.toHaveBeenCalled();
+    expect(toast()).toBeNull();
+  });
+});

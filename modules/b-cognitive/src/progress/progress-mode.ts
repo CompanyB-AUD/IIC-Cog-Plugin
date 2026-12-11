@@ -147,6 +147,9 @@ export function createProgress() {
         setting: 'wpm',
         label: 'Reading speed',
         unit: ' wpm',
+        // #44 (T1): a participant asked why it is set to 200.
+        description:
+          'Only used to estimate time left. 200 words a minute is a common average; set it to what suits you.',
       },
     ],
 

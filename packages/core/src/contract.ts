@@ -28,9 +28,11 @@ export type SettingDescriptor =
  */
 export type ControlDescriptor =
   | { kind: 'toggle'; setting: string; label: string; description?: string }
-  | { kind: 'slider'; setting: string; label: string; unit?: string }
+  // `description` is a short visible hint, also exposed with aria-describedby. Added to
+  // slider and action in #44 (optional, so existing modules are unaffected).
+  | { kind: 'slider'; setting: string; label: string; unit?: string; description?: string }
   | { kind: 'select'; setting: string; label: string }
-  | { kind: 'action'; id: string; label: string };
+  | { kind: 'action'; id: string; label: string; description?: string };
 
 export type StyleToken =
   | '--iic-font-scale'

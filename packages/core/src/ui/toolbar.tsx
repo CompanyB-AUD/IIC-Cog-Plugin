@@ -688,11 +688,13 @@ function Control(props: {
   }
 
   if (control.kind === 'action') {
+    const descId = control.description ? `${idPrefix}-action-${control.id}-desc` : undefined;
     return (
       <div class="iic-control">
         <button
           type="button"
           class="iic-secondary"
+          aria-describedby={descId}
           onClick={async () => {
             await runToolbarAction(
               () => actions.runAction?.(module.id, control.id) ?? Promise.resolve(),
@@ -704,6 +706,11 @@ function Control(props: {
         >
           {control.label}
         </button>
+        {control.description && (
+          <p id={descId} class="iic-hint">
+            {control.description}
+          </p>
+        )}
       </div>
     );
   }
@@ -733,6 +740,7 @@ function Slider(props: {
     setLocal(saved);
   }, [saved]);
   const id = `${idPrefix}-${control.setting}`;
+  const descId = control.description ? `${id}-desc` : undefined;
   return (
     <div class="iic-control">
       <label for={id}>{control.label}</label>
@@ -745,6 +753,7 @@ function Slider(props: {
           step={descriptor.step ?? 1}
           value={local}
           aria-valuetext={`${local}${control.unit ?? ''}`}
+          aria-describedby={descId}
           onInput={(e) => {
             const value = Number((e.currentTarget as HTMLInputElement).value);
             pendingRef.current = value;
@@ -770,6 +779,11 @@ function Slider(props: {
           {control.unit ?? ''}
         </output>
       </div>
+      {control.description && (
+        <p id={descId} class="iic-hint">
+          {control.description}
+        </p>
+      )}
     </div>
   );
 }

@@ -222,9 +222,26 @@ export class ModuleRegistry {
     const isIgnored = (el: Element): boolean =>
       el.closest('#iic-toolbar-host, [data-iic-reading-view]') !== null;
 
-    for (const el of doc.querySelectorAll('main, [role="main"], article')) {
-      if (!isIgnored(el)) return el;
+    // `main` (then role=main) wins over `article`, whatever the document order. Many pages have
+    // several articles (cards, teasers, one per section), and the first one is often only a small
+    // part of the text: progress then reached 100% with half the page left (#44, finding T3).
+    for (const selector of ['main', '[role="main"]']) {
+      for (const el of doc.querySelectorAll(selector)) {
+        if (!isIgnored(el)) return el;
+      }
     }
+    // No main landmark: of the articles, take the one with the most text.
+    let bestArticle: Element | null = null;
+    let bestArticleChars = -1;
+    for (const el of doc.querySelectorAll('article')) {
+      if (isIgnored(el)) continue;
+      const chars = (el.textContent ?? '').trim().length;
+      if (chars > bestArticleChars) {
+        bestArticle = el;
+        bestArticleChars = chars;
+      }
+    }
+    if (bestArticle) return bestArticle;
 
     // Fallback for pages without semantic landmarks: pick the most specific
     // non-chrome container with readable paragraph text.
