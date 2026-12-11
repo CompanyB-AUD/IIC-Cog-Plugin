@@ -206,7 +206,7 @@ Full detail is in [42-privacy-and-permissions](42-privacy-and-permissions.md).
 | FR | Requirement | Owner | Status | Evidence |
 |---|---|---|---|---|
 | FR01 | Install and activate | Both | Met for this build | Release zip; E1; on-demand activation (#84) |
-| FR02 | Consistent toolbar | Both | Met for Company B. Company A controls not integrated yet (#10, #24). | E1; toolbar tests |
+| FR02 | Consistent toolbar | Both | Met. Company A's controls share the toolbar in their integrated build ([`546f7a5`](https://github.com/Patience3/IIC-Visual-Plugin/commit/546f7a5)); this repository's releases contain Company B's only. | E1; toolbar tests; Company A's `tests/e2e/visual.spec.ts` (in their branch; not run by Company B) |
 | FR03 | Configure and save preferences | Both | Met | E1 (reload and restart) |
 | FR04 | Keyboard and visible focus | Both | Met (automated, inspected, and NVDA check) | §3 |
 | FR05–FR07 | Screen reader/TTS, resizing/contrast, image descriptions | A | Company A's scope | — |
@@ -240,4 +240,4 @@ The lecturer story ("understand barriers in my materials") is met by **Check thi
 2. Defer initialising features that are off, to meet the page-load budget.
 3. Remove the build tool's web-accessible entry (fingerprinting).
 4. Build presets (#20), then styled captions and transcripts (#35, #36).
-5. Integrate Company A's module through the shared contract (#10, #24).
+5. Merge Company A's integration ([`integration/classroom-access`](https://github.com/Patience3/IIC-Visual-Plugin/tree/integration/classroom-access)) back into this repository, rebased on rc3, and record the joint sign-off of ADR 0001 (#10, #24).
