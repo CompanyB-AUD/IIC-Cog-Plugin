@@ -28,7 +28,16 @@ export function createPageCheck(doc?: Document, options?: CheckOptions) {
     title: 'Page check',
     group: 'tools',
     settings: [],
-    controls: [{ kind: 'action', id: 'check', label: 'Check this page' }],
+    controls: [
+      {
+        kind: 'action',
+        id: 'check',
+        label: 'Check this page',
+        // #44 (T1): a participant thought this "checks the page for any changes".
+        description:
+          'Looks for things that make learning harder: sound that plays by itself, videos without captions, time limits, missing headings and very long paragraphs. It never changes the page.',
+      },
+    ],
 
     init(c: ModuleContext) {
       ctx = c;

@@ -10,7 +10,7 @@ Company A, #10). It uses only parts of the contract that already exist on
 | Control | Label and description (from `docs/design/mockups.md` section 3) | Setting |
 |---|---|---|
 | Hide distractions | "Dim sidebars and banners and keep the page" | `hideDistractions` (default off) |
-| Spotlight | "Dim everything except the part you are reading. Move it with Alt+Shift+Up and Alt+Shift+Down." | `spotlight` (default off) |
+| Spotlight | "Keeps the paragraph you are reading clear and greys out the rest. Press the Up and Down arrow keys to move to the next paragraph." | `spotlight` (default off) |
 
 **Hide distractions** dims menus, sidebars, footers and the site banner to 35% strength. Nothing is
 removed, so nothing moves. A dimmed area returns to full strength when the pointer is over it or

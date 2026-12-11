@@ -326,6 +326,36 @@ describe('SharedToolbar (#14)', () => {
     expect(shadow.querySelector('output')!.getAttribute('aria-hidden')).toBe('true');
   });
 
+  it('shows hints for action and slider controls and links them with aria-describedby (#44, T1)', async () => {
+    const mod = makeTestModule({
+      id: 'b.hints',
+      title: 'Hints',
+      group: 'tools',
+      settings: [
+        { key: 'enabled', type: 'boolean', default: true },
+        { key: 'wpm', type: 'number', default: 200, min: 100, max: 400, step: 10 },
+      ],
+      controls: [
+        { kind: 'toggle', setting: 'enabled', label: 'Show progress' },
+        { kind: 'slider', setting: 'wpm', label: 'Reading speed', unit: ' wpm', description: 'Only used to estimate time left.' },
+        { kind: 'action', id: 'check', label: 'Check this page', description: 'Looks for common barriers.' },
+      ],
+    });
+    const toolbar = new SharedToolbar(document, makeActions(), [mod]);
+    cleanups.push(() => toolbar.destroy());
+    toolbar.setSettings({ 'b.hints': { enabled: true, wpm: 200 } });
+    toolbar.open();
+    await flush();
+    const shadow = document.getElementById(HOST_ID)!.shadowRoot!;
+    const described = (el: Element) => shadow.getElementById(el.getAttribute('aria-describedby') ?? '')?.textContent;
+
+    const slider = shadow.querySelector('input[type="range"]')!;
+    expect(described(slider)).toBe('Only used to estimate time left.');
+    const action = [...shadow.querySelectorAll('button')].find((b) => b.textContent === 'Check this page')!;
+    expect(described(action)).toBe('Looks for common barriers.');
+    expect(shadow.textContent).toContain('Looks for common barriers.');
+  });
+
   it('shows an error notice and does not announce success when a setting save fails', async () => {
     const actions = makeActions({
       setValue: vi.fn(async () => Promise.reject(new Error('storage failed'))),

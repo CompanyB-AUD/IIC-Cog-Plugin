@@ -349,6 +349,29 @@ describe('content root', () => {
     expect(ctx?.detect.mainContent()?.id).toBe('original');
   });
 
+  it('prefers <main> over an <article> that comes before it (#44, T3)', async () => {
+    document.body.innerHTML = `
+      <article id="teaser"><p>A short promo card at the top of the page.</p></article>
+      <main id="page"><h1>Course</h1><p>All of the real text.</p><p>More real text.</p></main>
+    `;
+    let ctx: ModuleContext | undefined;
+    const { registry } = await setup([module('stub.main-first', (c) => { ctx = c; })]);
+    await registry.start();
+    expect(ctx?.detect.mainContent()?.id).toBe('page');
+  });
+
+  it('without <main>, picks the article with the most text, not the first one (#44, T3)', async () => {
+    document.body.innerHTML = `
+      <article id="first"><h2>Part 1</h2><p>Short intro.</p></article>
+      <article id="biggest"><h2>Part 2</h2><p>${'A much longer section of the page. '.repeat(20)}</p></article>
+      <article id="last"><h2>Part 3</h2><p>Short end.</p></article>
+    `;
+    let ctx: ModuleContext | undefined;
+    const { registry } = await setup([module('stub.biggest-article', (c) => { ctx = c; })]);
+    await registry.start();
+    expect(ctx?.detect.mainContent()?.id).toBe('biggest');
+  });
+
   it('returns null when a page has no landmarks and no readable paragraphs', async () => {
     document.body.innerHTML = '<nav><p>Only menu</p></nav><div id="empty"></div>';
     let ctx: ModuleContext | undefined;

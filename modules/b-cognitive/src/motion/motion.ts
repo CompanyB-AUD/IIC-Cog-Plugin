@@ -63,6 +63,24 @@ function startsByItself(video: HTMLMediaElement): boolean {
   return video.autoplay || (video.loop && video.muted && !video.controls);
 }
 
+/** Shown when the user turns Stop motion on and nothing on the page moves (#44, finding T6). */
+export const MOTION_MESSAGES = {
+  nothingFound: 'Stop motion is on. Nothing is moving on this page right now. Anything that starts moving later will be stopped.',
+} as const;
+
+/** Is anything on the page moving, or about to? Checked BEFORE the stop rules are added. */
+function somethingMoves(d: Document): boolean {
+  if ([...d.querySelectorAll('img')].some((img) => isGif(img as HTMLImageElement))) return true;
+  if ([...d.querySelectorAll('video')].some((v) => startsByItself(v as HTMLMediaElement))) return true;
+  if (d.querySelector('marquee')) return true;
+  if (typeof d.getAnimations !== 'function') return false;
+  // Ignore the toolbar's own animations: they live in its shadow root, not in the page.
+  return d.getAnimations().some((a) => {
+    const target = (a.effect as KeyframeEffect | null)?.target;
+    return !target || target.getRootNode() === d;
+  });
+}
+
 export function createMotion(doc?: Document) {
   let ctx: ModuleContext | null = null;
   let observer: MutationObserver | null = null;
@@ -71,6 +89,8 @@ export function createMotion(doc?: Document) {
   const pausedVideos = new Set<HTMLMediaElement>();
   const stoppedMarquees = new Set<Marquee>();
   let active = false;
+  /** The first apply() restores saved settings on page load: no notice then, only when turned on. */
+  let applied = false;
 
   const page = (): Document => doc ?? document;
 
@@ -190,10 +210,14 @@ export function createMotion(doc?: Document) {
     /** Safe to call again and again: what is already handled is skipped. */
     apply(settings: ModuleSettings) {
       if (!ctx) return;
+      const firstApply = !applied;
+      applied = true;
       if (settings.stopMotion !== true) {
         release();
         return;
       }
+      const turnedOn = !active && !firstApply;
+      if (turnedOn && !somethingMoves(page())) ctx.notify(MOTION_MESSAGES.nothingFound, 'info');
       active = true;
       // PROPOSED: 0 means "no motion". Other modules may multiply their durations by it.
       ctx.style.setToken('--iic-motion', '0');
@@ -206,6 +230,7 @@ export function createMotion(doc?: Document) {
 
     teardown() {
       release();
+      applied = false;
       ctx = null;
     },
   });

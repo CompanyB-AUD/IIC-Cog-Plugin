@@ -8,10 +8,10 @@ For assessors. The report brings together the test cases, the accessibility eval
 
 | Area | Status | Evidence |
 |---|---|---|
-| Functional testing | ✅ 436 automated unit tests and 18 end-to-end browser tests pass locally (14 also in CI on `b8d9a98`; the 4 accessibility tests were added on 11 Dec) | §2 |
+| Functional testing | ✅ 444 automated unit tests and 18 end-to-end browser tests pass, locally and in CI | §2 |
 | Accessibility of the toolbar, automated and inspected | ✅ Keyboard, focus, names and states, status messages, contrast and target size checked; axe-core finds 0 WCAG 2.2 A/AA violations; reflow at 200% and 400% zoom and reduced motion tested | §3 |
 | Accessibility with assistive technology (screen reader) | ✅ NVDA pass by a team member: 6 of 6 tasks pass after one defect (slider value read twice) was fixed and re-checked (#41) | §3.2 |
-| Usability with participants | ✅ 3 self-directed sessions (U01–U03) on real websites; 7 findings, 1 expected, 6 open | §4.2 |
+| Usability with participants | ✅ 3 self-directed sessions (U01–U03) on real websites; 7 findings: 3 fixed (T1, T3, T6), 3 open, 1 expected | §4.2 |
 | Internal team testing (not user evidence) | ✅ 11 defects found on 10 Dec, all fixed | §4.3 |
 | Performance | ⚠️ 4 of 5 budgets met. Page load is +110 ms against a 100 ms target. | §5 |
 | Privacy and security | ✅ Least privilege, no data collection. One fingerprinting item is open. | §6 |
@@ -25,21 +25,21 @@ For assessors. The report brings together the test cases, the accessibility eval
 - **End-to-end tests (Playwright):** the built extension is loaded into Playwright's bundled Chromium with an isolated, throw-away profile, against the demo learning site.
 - **CI:** GitHub Actions runs install, typecheck, unit tests, build and end-to-end tests on every push to `main` (`.github/workflows/ci.yml`). The latest run on `b8d9a98` passed.
 
-### 2.2 Unit tests by area (436 total, all passing on 10 Dec 2026)
+### 2.2 Unit tests by area (444 total, all passing on 11 Dec 2026)
 
 | Area | Tests | What is covered |
 |---|---|---|
 | Core: preferences | 17 | Versioned schema, validation, rejection of unknown and invalid values, migration |
-| Core: module registry | 20 | Lifecycle, failure isolation (a throwing module doesn't stop others), reset |
-| Core: toolbar | 16 | Focus return, docking, quick switches shown once, options only while on, notices visible, progress strip and page bar, launcher hidden while open |
+| Core: module registry | 22 | Lifecycle, failure isolation (a throwing module doesn't stop others), reset, finding the main text (`main` before `article`, largest article) |
+| Core: toolbar | 17 | Focus return, docking, quick switches shown once, options only while on, notices visible, progress strip and page bar, launcher hidden while open, hints on sliders and actions |
 | Core: reading position | 5 | The current paragraph is kept across layout changes |
 | Extension shell | 6 | On-demand activation, restricted pages, module list |
 | Reading mode (extract, sanitize, anchors, mode) | 38 | Extraction on a copy, sanitising, keeping place, fallback |
 | Split into sections | 36 | Section planning rules, loose content per section, typed text kept |
 | Focus aids (hide distractions, spotlight) | 82 | Blocks, navigation keys, never while typing, toolbar and media excluded |
 | Text spacing | 16 | Tokens and rules, WCAG 1.4.12 ranges, pages without `main`, "little text" notice |
-| Stop motion | 26 | CSS animation, GIFs, autoplay video, user-started media untouched |
-| Sound alerts and caption badges | 18 | Media play events, missing-caption badge |
+| Stop motion | 28 | CSS animation, GIFs, autoplay video, user-started media untouched, "nothing is moving" notice |
+| Sound alerts and caption badges | 21 | Media play events, missing-caption badge, media already playing, "no audio or video" notice |
 | Page check | 36 | Each barrier rule, ranking, planted barriers on the demo page |
 | Progress and time | 24 | Estimates, reading-speed limits, sections |
 | Instructions as steps | 66 | Three patterns, "not sure means leave it", no invented steps |
@@ -123,13 +123,13 @@ The [usability evaluation plan](usability-evaluation-plan.md) defines the tasks,
 
 ### 4.2 Sessions with participants (#44)
 
-**What was done:** three participants tried the release candidate on real websites they visited themselves, then gave written feedback. Each session is recorded here by code only. These were informal, self-directed sessions: there were no set tasks, timings or error counts as the [plan](usability-evaluation-plan.md) proposed, and participants chose their own sites. ⏳ Team to confirm that the consent sheet was used for each participant.
+**What was done:** three participants tried the release candidate on real websites they visited themselves, then gave written feedback. Each session is recorded here by code only. These were informal, self-directed sessions: there were no set tasks, timings or error counts as the [plan](usability-evaluation-plan.md) proposed, and participants chose their own sites. All three participants gave consent.
 
 | Code | Session type | Sites | What they tried | Main problems seen | Change made |
 |---|---|---|---|---|---|
-| U01 | Participant, self-directed, written notes | A passport-application information page | Every control: reading mode, ruler, dock, reset all, turn off on this site, sections, spacing, progress and reading speed, steps, hide distractions, spotlight, stop motion, sound alerts, page check | Didn't know why reading speed is 200 wpm; read Spotlight as "makes the text grey" (missed that it follows the arrow keys); thought Check this page "checks the page for any changes" | None yet (see themes) |
-| U02 | Participant, self-directed, notes | YouTube, Google Search, Gmail, Wikipedia | Several features, including reading mode and sections | Couldn't tell where they were in reading mode; sound alerts "didn't work"; steps could not be tried (no instructions on those pages); unsure what each feature was meant to do | None yet |
-| U03 | Participant, self-directed, written notes | Tinkercad and a cyber-security website | Reading mode, ruler, progress and others | Reading mode showed only the first section of the page on both sites; the ruler is "quite sensitive"; progress reached 100% with about half the page left; some features could not be tried because of site restrictions | None yet |
+| U01 | Participant, self-directed, written notes | A passport-application information page | Every control: reading mode, ruler, dock, reset all, turn off on this site, sections, spacing, progress and reading speed, steps, hide distractions, spotlight, stop motion, sound alerts, page check | Didn't know why reading speed is 200 wpm; read Spotlight as "makes the text grey" (missed that it follows the arrow keys); thought Check this page "checks the page for any changes"; stop motion and sound alerts had nothing to act on | Hints added; "nothing found" messages (T1, T6) |
+| U02 | Participant, self-directed, notes | YouTube, Google Search, Gmail, Wikipedia | Several features, including reading mode and sections | Couldn't tell where they were in reading mode; sound alerts "didn't work"; steps could not be tried (no instructions on those pages); unsure what each feature was meant to do | Hints; sound alerts now report media already playing (T1, T6) |
+| U03 | Participant, self-directed, written notes | Tinkercad and a cyber-security website | Reading mode, ruler, progress and others | Reading mode showed only the first section of the page on both sites; the ruler is "quite sensitive"; progress reached 100% with about half the page left; some features could not be tried because of site restrictions | Main-text detection changed (T3); T2 and T5 open |
 
 **What worked, in participants' words:**
 - **Reading mode** (U01): "The words become legible … Easy to read."
@@ -143,12 +143,12 @@ The [usability evaluation plan](usability-evaluation-plan.md) defines the tasks,
 
 | # | Finding | Seen in | Likely cause | Status |
 |---|---|---|---|---|
-| T1 | People can't always tell what a feature is for or how to use it | U01 (Spotlight, Check this page, reading speed), U02 | Spotlight's visible hint mentions the arrow keys but was missed; **Check this page and the reading-speed slider have no hint**. The user guide explains these, but people don't open it. | Open. Add short hints, e.g. "Looks for 5 common barriers (missing captions, image descriptions …)" and "An average adult reads about 200 words a minute. Change it to match you." |
+| T1 | People can't always tell what a feature is for or how to use it | U01 (Spotlight, Check this page, reading speed), U02 | Spotlight's visible hint mentions the arrow keys but was missed; **Check this page and the reading-speed slider have no hint**. The user guide explains these, but people don't open it. | ✅ **Fixed** (#44 fix PR). Check this page now says what it looks for and that it never changes the page. Reading speed says it only affects the time estimate and that 200 is a common average to change. Spotlight's hint now says what stays clear before what greys out. Hints are linked with `aria-describedby`, so screen readers read them too. Not yet re-tested with participants. |
 | T2 | Reading mode showed only the first part of some pages | U03 (2 sites) | Suspected: Readability keeps one best-scoring block of text. Pages built as separate sections (landing pages, apps like Tinkercad) lose the rest. Not reproduced by the team. | Open. Known limitation ("built for articles", §8). The fallback message could say when only part of the page was kept. |
-| T3 | Progress reached 100% with half the page left | U03 | Suspected: progress measures only the detected main content (`main`, `[role=main]` or the **first** `article` on the page), not the whole page. Not reproduced by the team. | Open. Prefer `main` over the first `article`, and measure the largest one. |
+| T3 | Progress reached 100% with half the page left | U03 | Suspected: progress measures only the detected main content (`main`, `[role=main]` or the **first** `article` on the page), not the whole page. Not reproduced by the team. | ✅ **Fixed for this cause** (#44 fix PR). The core now prefers `main` and `[role=main]` over any `article`, and without them takes the article with the most text. This changes what every feature treats as the main text, and all unit and end-to-end tests still pass. Because the participant's sites weren't reproduced, the fix may not cover their exact case. |
 | T4 | Lost place in reading mode | U02 | Reading mode keeps the paragraph you were on in view (E11), but nothing marks it | Open. Briefly highlight the paragraph you were on. |
 | T5 | Ruler is too sensitive | U03 | The ruler follows every mouse movement | Open. Needs more detail from the participant; consider following only on click or keys. |
-| T6 | Features with nothing to act on seem broken | U01 (stop motion, sound alerts), U02 (sound alerts, steps) | On pages with no animation, sound or instructions these features do nothing visible and say nothing | Open. Say "Nothing to stop on this page" and similar. U02's sound alerts on YouTube were not re-tested by the team. |
+| T6 | Features with nothing to act on seem broken | U01 (stop motion, sound alerts), U02 (sound alerts, steps) | On pages with no animation, sound or instructions these features do nothing visible and say nothing | ✅ **Fixed** (#44 fix PR). Turning on Stop motion where nothing moves says so. Turning on Sound alerts on a page with no audio or video says so, and explains that videos embedded from other websites can't be detected. These messages appear only when the user turns the feature on, not on every page load. A likely cause of U02's "didn't work": alerts fired only when media *started*, so a video already playing was never announced. It is now announced straight away. Steps already said "No step-by-step instructions were found". Not re-tested on YouTube. |
 | T7 | Some sites block features | U03 | Some pages restrict extensions or are built as apps | Expected; documented in §8 and the user guide |
 
 **Limits of this evaluation:**
@@ -236,7 +236,7 @@ The lecturer story ("understand barriers in my materials") is met by **Check thi
 - Desktop Chrome only.
 
 **Recommendations, in priority order:**
-1. Fix the usability findings in §4.2, starting with T1 (hints) and T3 (progress measuring the wrong part of the page), then re-test with participants. If time allows, confirm a reset with NVDA and repeat §3.2 with Narrator.
+1. Re-test the T1, T3 and T6 fixes with participants, then address T2 (reading mode keeping only part of a page), T4 (marking your place in reading mode) and T5 (ruler sensitivity). If time allows, confirm a reset with NVDA and repeat §3.2 with Narrator.
 2. Defer initialising features that are off, to meet the page-load budget.
 3. Remove the build tool's web-accessible entry (fingerprinting).
 4. Build presets (#20), then styled captions and transcripts (#35, #36).

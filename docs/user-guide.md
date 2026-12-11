@@ -47,15 +47,15 @@ Your choices are saved on this computer and come back the next time you open the
 | Feature | What it does | How to use it |
 |---|---|---|
 | **Reading mode** | Shows only the main text in one calm column, keeping headings, lists, tables, links and image descriptions. | Quick switch. You stay at the paragraph you were reading when you turn it on and off. |
-| **Stop motion** | Pauses animations, moving images and videos that play by themselves, where the browser allows it. | Quick switch. |
+| **Stop motion** | Pauses animations, moving images and videos that play by themselves, where the browser allows it. | Quick switch. If nothing on the page is moving, it tells you, and stops anything that starts moving later. |
 | **Reading ruler** | Highlights the line you are reading. | Quick switch. It follows the mouse, or press the **Up / Down** arrow keys after clicking into the text. |
 | **Split into sections** | Shows one section of a long reading at a time. A form, video or note box shows with the section it belongs to, and anything you typed is kept. | More settings → Focus. Move with **Previous / Next** in the progress area at the top of the panel. |
 | **Hide distractions** | Dims menus, sidebars and banners so the reading stands out. Nothing is removed. | More settings → Focus. |
-| **Spotlight** | Dims everything except the paragraph you are on. | More settings → Focus. Move with the **Up / Down** arrow keys. If the reading ruler is also on, the arrows move the ruler instead. |
+| **Spotlight** | Keeps the paragraph you are reading clear and greys out the rest. | More settings → Focus. Move with the **Up / Down** arrow keys. If the reading ruler is also on, the arrows move the ruler instead. |
 | **Text spacing** | More space between lines, letters, words and paragraphs, a shorter line width, and a clearer font if you want one. | More settings → Reading. Turn it on, then use the sliders. It changes reading text and form labels, not buttons or menus, so a page that is mostly buttons (a sign-in page, say) changes little, and the tools tell you so. |
 | **Show progress** | How far through the reading you are, and roughly how long is left. | More settings → Tools. Set **Reading speed** to your own pace. The time is an estimate, not a judgement of how fast anyone *should* read. |
 | **Show steps as a checklist** | Turns numbered or "first… then… finally" instructions into a checklist you can tick off. It never invents or rewrites a step. | More settings → Tools. |
-| **Show sound alerts** | Shows a visible message when the page starts playing sound, and marks videos that have no captions. | More settings → Tools. |
+| **Show sound alerts** | Shows a visible message when the page starts playing sound, and marks videos that have no captions. | More settings → Tools. If something is already playing when you turn it on, it tells you straight away. It can't hear videos embedded from other websites. |
 | **Check this page** | For lecturers and course authors: lists barriers on the page that only its author can fix, such as a video with no captions, sound that plays by itself, a time limit, instructions written as one long paragraph, or lines that look like headings but aren't marked as headings. | More settings → Tools → **Check this page**. The result appears under the progress area, near the top of the panel. It reads the page only and changes nothing. |
 
 ## 5. Undo anything
