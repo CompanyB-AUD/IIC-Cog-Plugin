@@ -10,7 +10,7 @@ For assessors. The report brings together the test cases, the accessibility eval
 |---|---|---|
 | Functional testing | ✅ 436 automated unit tests and 14 end-to-end browser tests pass, locally and in CI | §2 |
 | Accessibility of the toolbar, automated and inspected | ✅ Keyboard, focus, names and states, status messages, contrast and target size checked | §3 |
-| Accessibility with assistive technology (screen reader) | ✅ NVDA pass by a team member: 5 of 6 tasks passed; 1 defect (slider value read twice) fixed, re-check pending (#41) | §3.2 |
+| Accessibility with assistive technology (screen reader) | ✅ NVDA pass by a team member: 6 of 6 tasks pass after one defect (slider value read twice) was fixed and re-checked (#41) | §3.2 |
 | Usability with representative users | ⏳ to complete (#44). The plan, consent sheet and record template are ready. | §4 |
 | Internal team testing (not user evidence) | ✅ 11 defects found on 10 Dec, all fixed | §4.3 |
 | Performance | ⚠️ 4 of 5 budgets met. Page load is +110 ms against a 100 ms target. | §5 |
@@ -97,15 +97,15 @@ Method: **A** = automated test, **I** = code inspection, **M** = measured.
 
 ### 3.2 Assistive technology testing (#41)
 
-**Run on 10 December 2026** by a team member (not a screen-reader user), keyboard only. Setup: NVDA (version ⏳ to add) with Chrome 158 on Windows 11, the development build from `main` at `626b208`, and the demo site. The "Actual" column is copied from NVDA's Speech Viewer.
+**Run on 10 December 2026** by a team member (not a screen-reader user), keyboard only. Setup: NVDA 2026.3.2 (2026.3.2.58707) with Chrome 158 on Windows 11, the development build from `main` at `626b208`, and the demo site. The slider row was re-checked on 11 December 2026 with the fix from `main` at `38ba341`. The "Actual" column is copied from NVDA's Speech Viewer.
 
 | Task | Expected | Actual (NVDA Speech Viewer) | Result |
 |---|---|---|---|
 | Open with Alt+Shift+A | "Close reading tools, button" is announced; the panel is announced as the "Reading tools" region | "Reading tools button collapsed, Reading tools (Alt+Shift+A)" on the launcher, then "Reading tools region, Close reading tools button" | ✅ Pass |
 | Turn on Reading mode (quick switch) | Name and state "pressed" or "not pressed" announced; change announced | "Reading mode toggle button not pressed, Show only the main text in a clean, single column", then "pressed", then "Reading mode on" | ✅ Pass |
-| Move the Line spacing slider | Value announced with its unit | "Line spacing slider 1.8×", then "1.9×", "1.9×", "2×", "2×". Each new value was **read twice**. Turning on Text spacing was announced correctly ("toggle button not pressed … pressed … Text spacing on"). | ⚠️ Fail, then fixed: the visible value next to the slider (`<output>`) is a live region by default, so it repeated the slider's own value. It is now hidden from screen readers (fix PR for #41, with a regression test). ⏳ Re-check with NVDA. |
+| Move the Line spacing slider | Value announced with its unit | "Line spacing slider 1.8×", then "1.9×", "1.9×", "2×", "2×". Each new value was **read twice**. Turning on Text spacing was announced correctly ("toggle button not pressed … pressed … Text spacing on"). | ⚠️ Fail, then fixed: the visible value next to the slider (`<output>`) is a live region by default, so it repeated the slider's own value. It is now hidden from screen readers (#105, with a regression test). ✅ Re-check on 11 Dec: "Line spacing slider 1.6×", then "1.8×", "1.9×", each read once. |
 | Check this page | The result is announced once, without moving focus | "Check this page button", then once: "Page check found none of the barriers it looks for. It checks only a few things, so this is not a full accessibility check." | ✅ Pass |
-| Reset all settings | The confirmation question is read; Cancel and confirm are reachable | "Reset all settings? This turns off every feature and restores the page. grouping, Cancel button", then the same question with "Reset button"; after Cancel, focus returned to "Reset all settings button" | ✅ Pass. Confirming the reset (and its "All settings reset to defaults" message) was not exercised in this run. |
+| Reset all settings | The confirmation question is read; Cancel and confirm are reachable | "Reset all settings? This turns off every feature and restores the page. grouping, Cancel button", then the same question with "Reset button"; then "Reset all settings button" | ✅ Pass for reading the question and reaching both buttons. Neither Cancel nor Reset was pressed, so confirming the reset (and its "All settings reset to defaults" message) was not tested with NVDA. |
 | Escape | Focus returns to where you were and this is announced | "Reading tools button collapsed, Reading tools (Alt+Shift+A)" | ✅ Pass: the panel closed and focus returned to the launcher, where the tester started. |
 
 **Not tested:** Windows Narrator, JAWS and VoiceOver; screen-reader use of the page features themselves (reading mode content, sections, spotlight); a screen-reader user's own judgement of usability.
@@ -204,7 +204,7 @@ The lecturer story ("understand barriers in my materials") is met by **Check thi
 - Desktop Chrome only.
 
 **Recommendations, in priority order:**
-1. Complete at least 3–5 usability sessions or labelled simulations (#44) before the presentation and record them in §4.2. Re-check the slider fix with NVDA and, if time allows, repeat §3.2 with Narrator.
+1. Complete at least 3–5 usability sessions or labelled simulations (#44) before the presentation and record them in §4.2. If time allows, confirm a reset with NVDA and repeat §3.2 with Narrator.
 2. Defer initialising features that are off, to meet the page-load budget.
 3. Remove the build tool's web-accessible entry (fingerprinting).
 4. Add an axe-core scan of the toolbar to CI.
