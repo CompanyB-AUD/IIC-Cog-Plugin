@@ -109,7 +109,7 @@ Each step: what the driver does, what the narrator says, what the room should se
 ## 7. Likely Q&A questions
 
 - **"Where is the intelligence?"** The brief says deterministic features can be more appropriate than AI. Our examples: detecting reading blocks and sections, recognising instruction steps (with no invented steps), estimating reading time from a speed the student sets, and checking a page for barriers. We chose not to send student reading to an AI service. Full reasoning: [intelligent-computing.md](design/intelligent-computing.md).
-- **"How do you know it helps?"** Point to the usability sessions (`docs/testing/usability-*`). Only cite sessions that actually happened.
+- **"How do you know it helps?"** Three participants (U01–U03) used it on real sites: reading mode, sections and spacing were called "easy to read". Be open about what they found: feature purpose wasn't always clear, and reading mode and progress covered only part of some pages ([evaluation report §4.2](testing/evaluation-report.md#42-sessions-with-participants-44)).
 - **"What about students who need both modules?"** Yaw (P2) needs our spacing plus Company A's text-to-speech. That is why there is one toolbar and one preference store; the shared contract is ADR 0001. Integration with Company A's module is still pending.
 - **"What data do you keep?"** Settings, plus the hostnames of any site the student turned off, stored locally only. No identity, no diagnosis, no browsing history, no analytics.
 - **"What can't it do?"** User guide §7. Say it plainly: it is a strength, not a weakness.
